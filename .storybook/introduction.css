@@ -53,6 +53,11 @@
   color: var(--_intro-text);
 }
 
+.dk-intro-hero .dk-intro-demo-link {
+  margin: 20px 0 0;
+  font-size: 15px;
+}
+
 .dk-intro-links a {
   text-underline-offset: 3px;
 }

@@ -1,0 +1,12 @@
+import { Meta, Story } from '@storybook/addon-docs/blocks';
+import * as stories from './IssueTracker.stories';
+
+<Meta of={stories} />
+
+# Issue tracker
+
+Every component working together, imported from the package entries the way an app imports them. The filters are kept in the URL with `?filter=`, and the table follows them.
+
+Things to try: change a filter chip with the keyboard (arrows, Enter, Delete), add a Created date range, choose an issue's title to change its assignee and labels, and switch the theme and accent. The source is in [`src/demo`](https://github.com/stefanmilutinovicrs/react-datakit/tree/main/src/demo).
+
+<Story of={stories.Default} />

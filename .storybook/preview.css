@@ -17,3 +17,8 @@ body {
   font-family: system-ui, sans-serif;
   font-size: 14px;
 }
+
+/* The demo's table has ten columns, so its docs page uses the width of the canvas. */
+.sbdocs-content:has(.demo) {
+  max-width: 1400px;
+}

@@ -49,6 +49,7 @@ const preview: Preview = {
   initialGlobals: { theme: 'auto', accent: 'indigo' },
   decorators: [withGlobals],
   parameters: {
+    options: { storySort: { order: ['Demo', 'Introduction', 'Components'] } },
     controls: { expanded: true },
     backgrounds: { disable: true },
     docs: { container: ThemedDocsContainer },
