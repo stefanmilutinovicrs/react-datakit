@@ -151,6 +151,7 @@
 .demo th {
   color: var(--demo-text-muted);
   font-weight: 500;
+  white-space: normal;
 }
 
 .demo tbody tr:hover,
@@ -163,7 +164,7 @@
 }
 
 .demo-title {
-  max-width: 220px;
+  max-width: 200px;
   padding: 0;
   overflow: hidden;
   border: 0;
