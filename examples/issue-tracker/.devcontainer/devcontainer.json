@@ -1,0 +1,4 @@
+{
+  "name": "react-datakit issue tracker",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24"
+}
