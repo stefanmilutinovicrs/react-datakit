@@ -1,6 +1,6 @@
 import { Linter, RuleTester } from 'eslint';
 import { afterAll, describe, expect, it } from 'vitest';
-import { demoImports, libraryImports } from './importBoundary.js';
+import { exampleImports, libraryImports } from './importBoundary.js';
 import noSectionComments from './no-section-comments.js';
 import noTodoWithoutIssue from './no-todo-without-issue.js';
 
@@ -68,19 +68,19 @@ describe('import boundary', () => {
     expect(errors("import 'react-datakit';", libraryImports)).toHaveLength(1);
   });
 
-  it('keeps relative library imports out of the demo', () => {
-    expect(errors("import { FilterBar } from 'react-datakit/filterbar';", demoImports)).toEqual([]);
-    expect(errors("import { matches } from './issues';", demoImports)).toEqual([]);
-    expect(errors("import { expectNoA11yViolations } from '../test/axe';", demoImports)).toEqual([]);
+  it('keeps the examples inside their own folder', () => {
+    expect(errors("import { FilterBar } from 'react-datakit/filterbar';", exampleImports)).toEqual([]);
+    expect(errors("import 'react-datakit/styles.css';", exampleImports)).toEqual([]);
+    expect(errors("import { matches } from './issues';", exampleImports)).toEqual([]);
     for (const source of [
-      '..',
-      '../index',
-      '../filterbar',
-      '../filterbar/schema',
-      '../shared/useId',
-      '../styles/theme.css',
+      '../../../src',
+      '../../../src/filterbar',
+      '../../../src/filterbar/schema',
+      '../../../src/styles/theme.css',
+      '../../../src/test/axe',
+      '../../other/src/App',
     ]) {
-      expect(errors(`import x from '${source}';`, demoImports), source).toHaveLength(1);
+      expect(errors(`import x from '${source}';`, exampleImports), source).toHaveLength(1);
     }
   });
 });

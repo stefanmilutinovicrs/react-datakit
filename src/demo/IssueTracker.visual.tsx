@@ -2,6 +2,7 @@ import { composeStories } from '@storybook/react-vite';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import '../styles/theme.css';
 import * as stories from './IssueTracker.stories';
 
 const { Default } = composeStories(stories);

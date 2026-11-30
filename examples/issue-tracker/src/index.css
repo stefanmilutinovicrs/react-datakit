@@ -1,0 +1,11 @@
+/* The page around the demo. Storybook sets these in its preview, so they stay out of demo.css. */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}
+
+#root > .demo {
+  box-sizing: border-box;
+  align-content: start;
+  min-height: 100dvh;
+}

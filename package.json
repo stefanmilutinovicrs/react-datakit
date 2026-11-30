@@ -130,6 +130,7 @@
     "test:visual": "node scripts/visual.ts",
     "test:visual:update": "node scripts/visual.ts --update",
     "test:next": "npm --prefix test/next-app test",
+    "check:examples": "node scripts/checkExamples.ts",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

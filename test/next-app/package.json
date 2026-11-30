@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node installPackage.ts && next build && playwright test"
+    "test": "node ../../scripts/installPackage.ts . && next build && playwright test"
   },
   "dependencies": {
     "next": "16.4.6",
