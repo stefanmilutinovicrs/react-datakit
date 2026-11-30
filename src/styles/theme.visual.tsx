@@ -1,5 +1,5 @@
 import { composeStories } from '@storybook/react-vite';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -27,7 +27,17 @@ const people: Person[] = ['Ana Petrović', 'Bojan Janković', 'Dana Stanić', 'E
 const tags = ['bug', 'feature', 'frontend', 'design', 'docs'].map((id) => ({ id }));
 const week = { start: new Date('2026-11-10T00:00:00Z'), end: new Date('2026-11-16T23:59:59.999Z') };
 
-function Frame({ theme, accent, children }: { theme: string; accent?: string; children: ReactNode }) {
+function Frame({
+  theme,
+  accent,
+  density,
+  children,
+}: {
+  theme: string;
+  accent?: string;
+  density?: number;
+  children: ReactNode;
+}) {
   return (
     <div
       data-testid="frame"
@@ -43,6 +53,7 @@ function Frame({ theme, accent, children }: { theme: string; accent?: string; ch
         color: theme === 'dark' ? '#fafafa' : '#18181b',
         font: '14px system-ui, sans-serif',
         caretColor: 'transparent',
+        ...(density === undefined ? {} : ({ '--dk-density': String(density) } as CSSProperties)),
       }}
     >
       {children}
@@ -349,6 +360,30 @@ describe('visual', () => {
       await open(label);
       await expect.element(page.getByRole('listbox').or(page.getByRole('dialog'))).toBeVisible();
       await expect(frame()).toMatchScreenshot(`themed-${name}-${theme}`);
+    });
+  });
+
+  describe('compact', () => {
+    it('Combobox open', async () => {
+      await render(
+        <Frame theme="light" density={0.85}>
+          <Assignee />
+        </Frame>,
+      );
+      await open('Assignee', '{ArrowDown}{ArrowDown}');
+      await expect.poll(() => document.querySelector('[data-dk-part="combobox-count"]')?.textContent).toBe('4 results');
+      await expect(frame()).toMatchScreenshot('combobox-compact-light');
+    });
+
+    it('DateRangePicker open with a range and today', async () => {
+      await render(
+        <Frame theme="light" density={0.85}>
+          <Period />
+        </Frame>,
+      );
+      await open(/^Period/);
+      await expect.element(page.getByRole('dialog')).toBeVisible();
+      await expect(frame()).toMatchScreenshot('daterangepicker-compact-light');
     });
   });
 });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
@@ -768,6 +768,40 @@ describe('MultiSelect', () => {
         }
         expect(indicator?.textContent ?? '', `width ${width}`).toBe(hidden.length > 0 ? `+${hidden.length} more` : '');
       }
+    });
+
+    it.each([0.85, 1.15])('cuts at the last chip that fits at density %s', async (density) => {
+      const many = Array.from({ length: 8 }, (_, i): User => ({ id: i, name: `Person ${i}` }));
+      await render(
+        <div style={{ '--dk-density': String(density) } as CSSProperties}>
+          <UserMultiSelect items={many} defaultValue={many} controlWidth={320} />
+        </div>,
+      );
+      await waitForSettledOverflow();
+
+      const control = document.querySelector('[data-dk-part="multiselect-control"]');
+      const container = document.querySelector('[data-dk-part="multiselect-chips"]');
+      const chips = [...document.querySelectorAll('[data-dk-part="multiselect-chip"]')];
+      const hidden = chips.filter((el) => el.hasAttribute('data-overflow'));
+      const visible = chips.filter((el) => !el.hasAttribute('data-overflow'));
+      expect(hidden.length).toBeGreaterThan(0);
+      expect(visible.length).toBeGreaterThan(0);
+      expect(document.querySelector('[data-dk-part="multiselect-chips-overflow"]')?.textContent).toBe(
+        `+${hidden.length} more`,
+      );
+
+      const right = container?.getBoundingClientRect().right ?? 0;
+      const controlBox = control?.getBoundingClientRect();
+      const chipsTop = chips[0]?.getBoundingClientRect().top;
+      for (const el of visible) {
+        const box = el.getBoundingClientRect();
+        expect(box.right).toBeLessThanOrEqual(right + 0.5);
+        expect(box.top).toBe(chipsTop);
+        expect(box.height).toBeCloseTo(24 * density, 1);
+        expect(box.top).toBeGreaterThanOrEqual(controlBox?.top ?? Infinity);
+        expect(box.bottom).toBeLessThanOrEqual(controlBox?.bottom ?? -Infinity);
+      }
+      expect(controlBox?.height).toBeCloseTo(36 * density, 0);
     });
 
     it('shows no overflow indicator when every chip fits', async () => {
