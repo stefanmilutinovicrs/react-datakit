@@ -36,6 +36,10 @@ for (const example of examples) {
     );
   }
 
+  if (readFileSync(join(example, '.nvmrc'), 'utf8') !== readFileSync('.nvmrc', 'utf8')) {
+    throw new Error(`${example}/.nvmrc must match the root .nvmrc.`);
+  }
+
   // npm ci replaces node_modules, so it runs before the tarball goes in.
   runNpm(['ci', '--no-audit', '--no-fund'], example);
   execFileSync(process.execPath, ['scripts/installPackage.ts', example], { stdio: 'inherit' });
