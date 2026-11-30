@@ -137,7 +137,6 @@ export function IssueTracker() {
   return (
     <div className="demo" data-dk-theme={theme === 'auto' ? undefined : theme} data-dk-accent={accent}>
       <header className="demo-header">
-        <h1>Issues</h1>
         <Choice legend="Theme" options={themes} value={theme} onChange={setTheme} />
         <Choice legend="Accent" options={accents} value={accent} onChange={setAccent} />
       </header>
@@ -176,7 +175,7 @@ export function IssueTracker() {
               {rows.map((issue) => (
                 <tr key={issue.id} aria-current={issue.id === selectedId ? 'true' : undefined}>
                   <td className="demo-muted">DK-{issue.id}</td>
-                  <td>
+                  <td className="demo-title-cell">
                     <button
                       type="button"
                       className="demo-title"
@@ -192,7 +191,7 @@ export function IssueTracker() {
                   <td className={issue.assignee ? undefined : 'demo-muted'}>
                     {issue.assignee ? personName[issue.assignee] : 'Unassigned'}
                   </td>
-                  <td>
+                  <td className="demo-labels">
                     {issue.labels.map((label) => (
                       <span key={label} className="demo-label">
                         {label}
