@@ -13,9 +13,12 @@ import {
   type RefObject,
 } from 'react';
 import {
+  activeElementOf,
   announcementText,
   filterbarParts,
+  getElementByIdFrom,
   isDev,
+  isEventInside,
   optionKeys,
   trapTab,
   useControllableState,
@@ -373,7 +376,7 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
       return;
     }
     for (const id of target) {
-      const element = document.getElementById(id);
+      const element = getElementByIdFrom(rootRef.current, id);
       if (element) {
         element.focus();
         return;
@@ -531,12 +534,12 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
 
   useOutsidePointerDown(open?.kind === 'operator', menuRef, (event) => {
     // The operator button toggles the menu itself.
-    if (event.target instanceof Node && openChip && isInside(event.target, chipIds(openChip.index).operator)) return;
+    if (openChip && isEventInside(event, getElementByIdFrom(rootRef.current, chipIds(openChip.index).operator))) return;
     close({ restoreFocus: false });
   });
   // A click outside applies a valid value, so a pointer user doesn't lose what they typed.
   useOutsidePointerDown(open?.kind === 'value', editorRef, (event) => {
-    if (event.target instanceof Node && openChip && isInside(event.target, chipIds(openChip.index).value)) return;
+    if (openChip && isEventInside(event, getElementByIdFrom(rootRef.current, chipIds(openChip.index).value))) return;
     if (editorValue === undefined || commit(editorValue, false)) close({ restoreFocus: false });
   });
 
@@ -593,7 +596,7 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
 
   const onMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
-    const index = items.findIndex((item) => item === document.activeElement);
+    const index = items.findIndex((item) => item === activeElementOf(event.currentTarget));
     const count = items.length;
     const focusItem = (i: number) => items[(i + count) % count]?.focus();
     switch (event.key) {
@@ -624,7 +627,7 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
         break;
       // Focus goes back to the button first, so the browser's Tab moves on from there and leaves the toolbar.
       case 'Tab':
-        if (open) document.getElementById(chipIds(open.index).operator)?.focus();
+        if (open) getElementByIdFrom(rootRef.current, chipIds(open.index).operator)?.focus();
         close({ restoreFocus: false });
         break;
     }
@@ -858,8 +861,4 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
 
 function toolbarItems(root: HTMLElement | null): HTMLElement[] {
   return root ? [...root.querySelectorAll<HTMLElement>(toolbarItemSelector)] : [];
-}
-
-function isInside(target: Node, id: string): boolean {
-  return document.getElementById(id)?.contains(target) ?? false;
 }

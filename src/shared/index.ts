@@ -16,3 +16,4 @@ export { visuallyHidden } from './visuallyHidden';
 export { trapTab } from './trapTab';
 export { useOutsidePointerDown } from './useOutsidePointerDown';
 export { announcementText } from './announce';
+export { activeElementOf, getElementByIdFrom, isEventInside } from './dom';

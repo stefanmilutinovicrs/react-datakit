@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from 'react';
+import { activeElementOf } from './dom';
 
 /** Keeps Tab and Shift+Tab inside `container`, as a modal dialog must: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/ */
 export function trapTab(event: KeyboardEvent, container: HTMLElement | null): void {
@@ -9,10 +10,11 @@ export function trapTab(event: KeyboardEvent, container: HTMLElement | null): vo
   const first = tabbable[0];
   const last = tabbable[tabbable.length - 1];
   if (!first || !last) return;
-  if (event.shiftKey && document.activeElement === first) {
+  const active = activeElementOf(container);
+  if (event.shiftKey && active === first) {
     event.preventDefault();
     last.focus();
-  } else if (!event.shiftKey && document.activeElement === last) {
+  } else if (!event.shiftKey && active === last) {
     event.preventDefault();
     first.focus();
   }

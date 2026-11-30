@@ -18,8 +18,11 @@ import {
   type ComboboxLabels,
 } from '../shared/combobox/useComboboxCore';
 import {
+  activeElementOf,
   announcementText,
+  getElementByIdFrom,
   isDev,
+  isEventInside,
   multiselectParts,
   optionKeys,
   useControllableState,
@@ -214,8 +217,8 @@ export function useMultiSelect<TItem>(options: UseMultiSelectOptions<TItem>): Us
     if (!expanded) return;
     const onPointerDown = (event: PointerEvent) => {
       const root = rootRef.current;
-      if (!root || (event.target instanceof Node && root.contains(event.target))) return;
-      if (!root.contains(document.activeElement)) setExpanded(false);
+      if (!root || isEventInside(event, root)) return;
+      if (!root.contains(activeElementOf(root))) setExpanded(false);
     };
     const onPointerUp = () => {
       pointerInside.current = false;
@@ -230,7 +233,7 @@ export function useMultiSelect<TItem>(options: UseMultiSelectOptions<TItem>): Us
   const chipId = useCallback((index: number) => `${ids.root}-chip-${index}`, [ids.root]);
 
   const focusChip = (index: number) => {
-    document.getElementById(chipId(index))?.focus();
+    getElementByIdFrom(rootRef.current, chipId(index))?.focus();
   };
   const focusInput = useCallback(() => {
     inputRef.current?.focus();
@@ -242,7 +245,7 @@ export function useMultiSelect<TItem>(options: UseMultiSelectOptions<TItem>): Us
     if (!target) return;
     pendingFocus.current = null;
     if (target.type === 'input') inputRef.current?.focus();
-    else document.getElementById(chipId(target.index))?.focus();
+    else getElementByIdFrom(rootRef.current, chipId(target.index))?.focus();
   });
 
   const removeChip = (index: number) => {

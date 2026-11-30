@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from 'react';
+import { isEventInside } from './dom';
 import { useLatestRef } from './useLatestRef';
 
 /** Calls `onOutside` on a pointerdown outside `ref` while `active`. */
@@ -12,7 +13,7 @@ export function useOutsidePointerDown(
     if (!active) return;
     const onPointerDown = (event: PointerEvent) => {
       const element = ref.current;
-      if (element && event.target instanceof Node && !element.contains(event.target)) callback.current(event);
+      if (element && !isEventInside(event, element)) callback.current(event);
     };
     document.addEventListener('pointerdown', onPointerDown);
     return () => {
