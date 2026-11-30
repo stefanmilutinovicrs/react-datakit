@@ -6,7 +6,7 @@ import { Combobox } from '../combobox';
 import { DateRangePicker } from '../daterangepicker';
 import { FilterBar, dateField, enumField, textField } from '../filterbar';
 import { MultiSelect } from '../multiselect';
-import { mix, toHex, toRgb, type Rgb } from '../test/color';
+import { contrast, isTransparent, mix, toHex, toRgb, type Rgb } from '../test/color';
 import { emulateMedia } from '../test/media';
 import './theme.css';
 
@@ -417,4 +417,160 @@ describe('theme', () => {
     const weights = new Set([...screen.container.querySelectorAll('*')].map((el) => getComputedStyle(el).fontWeight));
     expect([...weights].sort()).toEqual(['400', '500']);
   });
+});
+
+const outputs = [
+  'accent',
+  'on-accent',
+  'accent-subtle',
+  'accent-text',
+  'surface',
+  'muted',
+  'border',
+  'text',
+  'text-muted',
+  'background',
+  'ring',
+  'shadow',
+] as const;
+
+// What a part paints with: on-accent is read straight from its input, the rest from the private value.
+const privateOf = (name: (typeof outputs)[number]) => (name === 'on-accent' ? '--dk-on-accent' : `--_dk-${name}`);
+
+/** A custom property as a computed color where `element` reads it; transparent when it isn't set. */
+function colorAt(element: Element, variable: string): string {
+  const probe = document.createElement('span');
+  probe.style.color = `var(${variable}, transparent)`;
+  element.append(probe);
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  return color;
+}
+
+const scheme = (element: Element) => getComputedStyle(element).getPropertyValue('--dk-scheme').trim();
+
+/** Each output read on `scope` equals what the part `id` inside it resolves. */
+function expectOutputsOf(scope: Element, id: string) {
+  const part = page.getByTestId(id).element();
+  for (const name of outputs) {
+    const output = colorAt(scope, `--dk-color-${name}`);
+    expect(isTransparent(output), `--dk-color-${name} is set`).toBe(false);
+    expect(output, `--dk-color-${name}`).toBe(colorAt(part, privateOf(name)));
+  }
+}
+
+describe('theme tokens', () => {
+  afterEach(() => emulateMedia({ colorScheme: null }));
+
+  it.each(['light', 'dark'] as const)('outputs on :root follow a %s system', async (os) => {
+    await emulateMedia({ colorScheme: os });
+    await render(<Select />);
+    expect(scheme(document.documentElement)).toBe(os);
+    expectOutputsOf(document.body, 'select');
+    expectColor(colorAt(document.body, '--dk-color-surface'), os === 'light' ? '#ffffff' : '#18181b');
+    expectColor(colorAt(document.body, '--dk-color-background'), os === 'light' ? '#ffffff' : '#09090b');
+  });
+
+  it.each(['light', 'dark'] as const)(
+    'outputs follow nested data-dk-theme and data-dk-accent on a %s system',
+    async (os) => {
+      await emulateMedia({ colorScheme: os });
+      await render(
+        <div data-dk-theme="dark" data-testid="dark">
+          <Select id="in-dark" />
+          <div data-dk-accent="teal" data-testid="teal">
+            <Select id="in-teal" />
+            <div data-dk-theme="light" data-testid="light">
+              <Select id="in-light" />
+            </div>
+          </div>
+        </div>,
+      );
+      expectOutputsOf(page.getByTestId('dark').element(), 'in-dark');
+      expectOutputsOf(page.getByTestId('teal').element(), 'in-teal');
+      expectOutputsOf(page.getByTestId('light').element(), 'in-light');
+      expect(scheme(page.getByTestId('teal').element())).toBe('dark');
+      expect(scheme(page.getByTestId('light').element())).toBe('light');
+      expectColor(colorAt(page.getByTestId('teal').element(), '--dk-color-accent'), '#0e8177');
+      expectColor(colorAt(page.getByTestId('light').element(), '--dk-color-accent'), '#0f766e');
+      expectColor(colorAt(page.getByTestId('light').element(), '--dk-color-ring'), '#0f766e');
+    },
+  );
+
+  it('data-dk-theme="inherit" keeps the scheme and accent around it and re-resolves inputs set on it', async () => {
+    const inputs = { '--dk-surface': '#fffbeb', '--dk-ring': '#be185d', '--dk-background': '#1c1917' };
+    await render(
+      <div data-dk-theme="dark" data-dk-accent="teal">
+        <div data-dk-theme="inherit" data-testid="inherit" style={inputs as CSSProperties}>
+          <Select id="inside" />
+        </div>
+      </div>,
+    );
+    const scope = page.getByTestId('inherit').element();
+    expectOutputsOf(scope, 'inside');
+    expect(scheme(scope)).toBe('dark');
+    expectColor(colorAt(scope, '--dk-color-accent'), '#0e8177');
+    expectColor(colorAt(scope, '--dk-color-surface'), '#fffbeb');
+    expectColor(colorAt(scope, '--dk-color-ring'), '#be185d');
+    expectColor(colorAt(scope, '--dk-color-background'), '#1c1917');
+    expectColor(colorAt(scope, '--dk-color-text'), '#fafafa');
+  });
+
+  it('setting an output changes no part', async () => {
+    const red = Object.fromEntries(outputs.map((name) => [`--dk-color-${name}`, 'red'])) as CSSProperties;
+    const tree = () => (
+      <>
+        <Select />
+        <Multi />
+        <Picker />
+        <Bar />
+      </>
+    );
+    await render(
+      <>
+        <style>{`[data-testid='outputs'] [data-dk-part] { ${outputs.map((name) => `--dk-color-${name}: red;`).join(' ')} --dk-scheme: dark; }`}</style>
+        <div data-dk-theme="light" data-testid="reference">
+          {tree()}
+        </div>
+        <div data-dk-theme="light" data-testid="outputs" style={{ ...red, '--dk-scheme': 'dark' } as CSSProperties}>
+          {tree()}
+        </div>
+        <div data-testid="away" style={{ position: 'fixed', right: 0, bottom: 0, width: 4, height: 4, zIndex: 1 }} />
+      </>,
+    );
+    // The pointer may rest where an earlier test left it, on a part that then shows its hover.
+    await userEvent.hover(page.getByTestId('away'));
+    const properties = [
+      'color',
+      'background-color',
+      'border-top-color',
+      'border-bottom-color',
+      'box-shadow',
+      'outline-color',
+      'color-scheme',
+      'fill',
+      'stroke',
+    ];
+    const paint = (id: string) =>
+      [...page.getByTestId(id).element().querySelectorAll('[data-dk-part]')].map((element) => {
+        const style = getComputedStyle(element);
+        return [element.getAttribute('data-dk-part'), ...properties.map((p) => style.getPropertyValue(p))];
+      });
+    const reference = paint('reference');
+    expect(reference.length).toBeGreaterThan(20);
+    expect(paint('outputs')).toEqual(reference);
+  });
+
+  it.each(['light', 'dark'] as const)(
+    'text and muted text on --dk-color-background reach 4.5:1 in %s',
+    async (theme) => {
+      await render(<div data-dk-theme={theme} data-testid="page" />);
+      const scope = page.getByTestId('page').element();
+      const background = colorAt(scope, '--dk-color-background');
+      for (const name of ['text', 'text-muted'] as const) {
+        const ratio = contrast(colorAt(scope, `--dk-color-${name}`), background);
+        expect(ratio, `${name} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
 });
