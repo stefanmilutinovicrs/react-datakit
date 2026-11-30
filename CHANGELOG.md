@@ -1,5 +1,27 @@
 # react-datakit
 
+## 0.5.0
+
+### Minor Changes
+
+- [#26](https://github.com/stefanmilutinovicrs/react-datakit/pull/26) [`5cb20d2`](https://github.com/stefanmilutinovicrs/react-datakit/commit/5cb20d22053c61621691a1fbeb637fbbd203cd63) Thanks [@stefanmilutinovicrs](https://github.com/stefanmilutinovicrs)! - Theme: per-component variables and density. New inputs, read where they are used with today's value as the default, so they work on any element and apply to every component inside it: `--dk-popup-z-index` (`10`), `--dk-popup-offset` (`6px`), `--dk-popup-radius` (`--dk-radius` + 2px, up to 12px), `--dk-list-max-height` (`18rem`, `14rem` in the FilterBar editor), `--dk-field-min-width` (`16rem`), `--dk-daterangepicker-day-size` (`2.25rem`, the day's width; its height is 8/9 of it), `--dk-daterangepicker-month-gap` (`24px`), `--dk-filterbar-value-max-width` (`16rem`), `--dk-filterbar-editor-width` (`18rem`), `--dk-sparkline-stroke-width` (`1.5px`), `--dk-sparkline-area-opacity` (`0.15`) and `--dk-sparkline-marker-size` (`5px`).
+  
+  New `--dk-density`, a unitless factor that defaults to `1` and inherits. It multiplies vertical padding, gaps, the control height, chip height and day size, but not font sizes, borders, radius or icons; around `0.85` is compact and `1.15` comfortable. A size set explicitly, such as `--dk-control-height`, wins over it.
+  
+  Components look the same at the defaults. One change: `--dk-control-height` is no longer declared on `:root`. Parts resolve it themselves as `var(--dk-control-height, calc(36px * var(--dk-density, 1)))`, so setting it still works everywhere, but `var(--dk-control-height)` read in your own CSS outside a part is now unset unless you set it. Reading it there was never documented.
+
+- [#25](https://github.com/stefanmilutinovicrs/react-datakit/pull/25) [`cb83ef6`](https://github.com/stefanmilutinovicrs/react-datakit/commit/cb83ef61ef072b487cb84f94f5c6a13cdbe0f173) Thanks [@stefanmilutinovicrs](https://github.com/stefanmilutinovicrs)! - Theme: public tokens that your own CSS can read. The theme now resolves read-only outputs, `--dk-color-accent`, `--dk-color-on-accent`, `--dk-color-accent-subtle`, `--dk-color-accent-text`, `--dk-color-surface`, `--dk-color-muted`, `--dk-color-border`, `--dk-color-text`, `--dk-color-text-muted`, `--dk-color-background`, `--dk-color-ring`, `--dk-color-shadow` and `--dk-scheme` (`light` or `dark`), on `:root`, on every element with `data-dk-theme` or `data-dk-accent`, and on every part. Components never read the outputs, so setting one changes nothing.
+  
+  New inputs: `--dk-background` (`#ffffff` / `#09090b`, the page behind the components; no part paints it), `--dk-ring` (the focus outline and the border of a focused field, the accent by default) and `--dk-shadow` (popup shadows). New `data-dk-theme="inherit"` keeps the scheme and the accent around it and re-resolves the outputs on that element, for inputs set on your own elements.
+  
+  Every 0.4.0 token keeps working and components look the same. Reading `var(--dk-surface)` and the other color inputs inside a component is deprecated in favor of the outputs and stops working in 1.0.0.
+
+### Patch Changes
+
+- [#27](https://github.com/stefanmilutinovicrs/react-datakit/pull/27) [`11b8c05`](https://github.com/stefanmilutinovicrs/react-datakit/commit/11b8c05a044e8029e766beec7d092bfc9c18d8c3) Thanks [@stefanmilutinovicrs](https://github.com/stefanmilutinovicrs)! - Components now work inside a shadow root. A click inside a DateRangePicker popover, a FilterBar menu or editor, or a MultiSelect no longer counts as a click outside. Tab stays inside the DateRangePicker and FilterBar dialogs, the arrow keys move through the FilterBar operator menu, MultiSelect chips are reachable with the arrow keys, and focus returns where it should after a chip is removed or a FilterBar popup closes.
+
+- [#23](https://github.com/stefanmilutinovicrs/react-datakit/pull/23) [`f4f12a3`](https://github.com/stefanmilutinovicrs/react-datakit/commit/f4f12a3ea864d6754ffe6c93950b3d52248281b0) Thanks [@stefanmilutinovicrs](https://github.com/stefanmilutinovicrs)! - Theme: the forced-colors rule that hides the focus outline of the Combobox and MultiSelect inputs inside their field now has zero specificity like every other theme rule, so app CSS in a layer before `datakit` can override it. It looks the same.
+
 ## 0.4.0
 
 ### Minor Changes
