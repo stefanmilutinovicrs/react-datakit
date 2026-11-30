@@ -1089,9 +1089,9 @@
     }
 
     :where(
-      [data-dk-part='combobox-control'] [data-dk-part='combobox-input'],
-      [data-dk-part='multiselect-input']
-    ):focus-visible {
+      [data-dk-part='combobox-control'] [data-dk-part='combobox-input']:focus-visible,
+      [data-dk-part='multiselect-input']:focus-visible
+    ) {
       outline: none;
     }
 

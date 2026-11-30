@@ -109,7 +109,7 @@ src/<name>/
 
 ### What lint checks
 
-`npm run lint` fails on section-header and divider comments, TODOs without an issue link and `@example` in JSDoc. It runs in CI and in the pre-commit hook. Everything else in this section is checked in review: lint can't tell a "why" comment from a "what" comment.
+`npm run lint` fails on section-header and divider comments, TODOs without an issue link and `@example` in JSDoc. Stylelint fails on `light-dark()` in CSS that apps build, and on theme rules outside `@layer datakit` or with a selector outside `:where()` (`stylelint-rules/where-only.js`). It runs in CI and in the pre-commit hook. Everything else in this section is checked in review: lint can't tell a "why" comment from a "what" comment.
 
 ## Changesets
 
