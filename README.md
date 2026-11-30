@@ -18,6 +18,17 @@ Headless, accessible React components for data-heavy apps: admin panels, dashboa
 - Headless hooks plus an optional theme that your CSS always overrides
 - Typed with generics, SSR-safe, React as the only dependency
 
+## Demo
+
+An [issue tracker](https://stefanmilutinovicrs.github.io/react-datakit/?path=/docs/demo--docs) built from all five components: filters kept in the URL, a table with sparklines, and an edit panel with a combobox and a multi-select. Its source in [`src/demo`](https://github.com/stefanmilutinovicrs/react-datakit/tree/main/src/demo) imports the package the way an app does.
+
+<a href="https://stefanmilutinovicrs.github.io/react-datakit/?path=/docs/demo--docs">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/stefanmilutinovicrs/react-datakit/main/src/demo/screenshots/demo-dark.png" />
+    <img src="https://raw.githubusercontent.com/stefanmilutinovicrs/react-datakit/main/src/demo/screenshots/demo-light.png" width="740" alt="The issue tracker demo: three filter chips (Status is not Done, Labels is any of frontend and a11y, Points is at most 5) above a table of 15 of 40 issues with status, priority, assignee, labels, points, created date, and sparklines of activity and comments over 14 days, and below it an edit panel with an Assignee combobox and a Labels multi-select." />
+  </picture>
+</a>
+
 ### <a href="https://stefanmilutinovicrs.github.io/react-datakit/">Read the docs →</a>
 
 ## Components

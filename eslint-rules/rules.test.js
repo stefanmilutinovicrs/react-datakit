@@ -1,5 +1,6 @@
-import { RuleTester } from 'eslint';
-import { afterAll, describe, it } from 'vitest';
+import { Linter, RuleTester } from 'eslint';
+import { afterAll, describe, expect, it } from 'vitest';
+import { demoImports, libraryImports } from './importBoundary.js';
 import noSectionComments from './no-section-comments.js';
 import noTodoWithoutIssue from './no-todo-without-issue.js';
 
@@ -49,4 +50,37 @@ ruleTester.run('no-todo-without-issue', noTodoWithoutIssue, {
     { code: '/* FIXME see #12 */\nconst a = 1;', errors: [{ messageId: 'missingLink', data: { marker: 'FIXME' } }] },
     { code: '// HACK for Safari\nconst a = 1;', errors: [{ messageId: 'missingLink', data: { marker: 'HACK' } }] },
   ],
+});
+
+describe('import boundary', () => {
+  const linter = new Linter();
+  const errors = (code, options) =>
+    linter
+      .verify(code, {
+        languageOptions: { sourceType: 'module' },
+        rules: { 'no-restricted-imports': ['error', options] },
+      })
+      .map((message) => message.message);
+
+  it('keeps package-name imports out of library code', () => {
+    expect(errors("import { a } from '../shared';", libraryImports)).toEqual([]);
+    expect(errors("import { FilterBar } from 'react-datakit/filterbar';", libraryImports)).toHaveLength(1);
+    expect(errors("import 'react-datakit';", libraryImports)).toHaveLength(1);
+  });
+
+  it('keeps relative library imports out of the demo', () => {
+    expect(errors("import { FilterBar } from 'react-datakit/filterbar';", demoImports)).toEqual([]);
+    expect(errors("import { matches } from './issues';", demoImports)).toEqual([]);
+    expect(errors("import { expectNoA11yViolations } from '../test/axe';", demoImports)).toEqual([]);
+    for (const source of [
+      '..',
+      '../index',
+      '../filterbar',
+      '../filterbar/schema',
+      '../shared/useId',
+      '../styles/theme.css',
+    ]) {
+      expect(errors(`import x from '${source}';`, demoImports), source).toHaveLength(1);
+    }
+  });
 });

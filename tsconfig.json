@@ -20,7 +20,21 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+
+    "paths": {
+      "react-datakit": ["./src/index.ts"],
+      "react-datakit/styles.css": ["./src/styles/styles.css.d.cts"],
+      "react-datakit/*": ["./src/*/index.ts"]
+    }
   },
-  "include": ["src", "scripts", ".storybook/*.ts", ".storybook/*.tsx", "*.config.ts", "eslint.config.js"]
+  "include": [
+    "src",
+    "scripts",
+    ".storybook/*.ts",
+    ".storybook/*.tsx",
+    "*.config.ts",
+    "packageAlias.ts",
+    "eslint.config.js"
+  ]
 }

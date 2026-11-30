@@ -91,7 +91,9 @@ const popupSelector = [
 const closedAllowed = ['emptyValue'];
 // While a popup is open it covers the parts below it, and the virtualized list keeps a few
 // options rendered outside its scroll area. The band behind a range end is a pseudo-element;
-// the range ends are measured against their own background in the test below.
+// the range ends are measured against their own background in the test below. axe reports
+// one-character text under a popup as shortTextContent instead of an overlap; the closed run
+// still checks that text uncovered.
 const openAllowed = [
   ...closedAllowed,
   'bgOverlap',
@@ -99,6 +101,7 @@ const openAllowed = [
   'partiallyObscured',
   'partiallyObscuredNonTabbable',
   'pseudoContent',
+  'shortTextContent',
 ];
 
 describe('axe', () => {

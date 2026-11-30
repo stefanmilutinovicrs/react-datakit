@@ -4,6 +4,7 @@ import jsdoc from 'eslint-plugin-jsdoc';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import { demoImports, libraryImports } from './eslint-rules/importBoundary.js';
 import local from './eslint-rules/index.js';
 
 export default defineConfig(
@@ -42,6 +43,15 @@ export default defineConfig(
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
     },
+  },
+  {
+    files: ['src/**'],
+    ignores: ['src/demo/**'],
+    rules: { 'no-restricted-imports': ['error', libraryImports] },
+  },
+  {
+    files: ['src/demo/**'],
+    rules: { 'no-restricted-imports': ['error', demoImports] },
   },
   {
     files: ['**/*.test.{ts,tsx}'],

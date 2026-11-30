@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
+import { packageAlias } from './packageAlias.ts';
 
 // Screenshots depend on the fonts and the renderer of the OS, so the baselines come from
 // one Linux image: `npm run test:visual` runs this config inside it, locally and in CI.
@@ -10,6 +11,7 @@ if (process.platform !== 'linux' && !process.env.DK_VISUAL_ANY_OS) {
 
 export default defineConfig({
   plugins: [react()],
+  resolve: { alias: packageAlias },
   test: {
     name: 'visual',
     include: ['src/**/*.visual.tsx'],

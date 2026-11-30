@@ -1,0 +1,251 @@
+/* The page around the components. No light-dark(): Lightning CSS (Vite, Next.js) rewrites it
+   into variables resolved on :root, which would ignore data-dk-theme on a subtree. The theme's
+   colors resolve only inside its parts, so the page sets its own with the same inherited switch:
+   the variable set to `initial` falls back to its value, the empty one adds nothing, and the
+   nearest data-dk-theme wins. An app's --dk-* tokens win when it sets them. */
+:where(:root) {
+  --demo-light: initial;
+  --demo-dark: ;
+}
+
+@media (prefers-color-scheme: dark) {
+  :where(:root) {
+    --demo-light: ;
+    --demo-dark: initial;
+  }
+}
+
+:where([data-dk-theme='light']) {
+  --demo-light: initial;
+  --demo-dark: ;
+}
+
+:where([data-dk-theme='dark']) {
+  --demo-light: ;
+  --demo-dark: initial;
+}
+
+.demo {
+  --demo-bg: var(--demo-light, #ffffff) var(--demo-dark, #09090b);
+  --demo-muted-bg: var(--dk-muted, var(--demo-light, #f4f4f5) var(--demo-dark, #27272a));
+  --demo-border: var(--dk-border, var(--demo-light, #e4e4e7) var(--demo-dark, #2e2e33));
+  --demo-text: var(--dk-text, var(--demo-light, #18181b) var(--demo-dark, #fafafa));
+  --demo-text-muted: var(--dk-text-muted, var(--demo-light, #6f6f78) var(--demo-dark, #a1a1aa));
+  container-type: inline-size;
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  color-scheme: var(--demo-light, light) var(--demo-dark, dark);
+  background: var(--demo-bg);
+  color: var(--demo-text);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.demo-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.demo-choice {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.demo-choice legend {
+  float: inline-start;
+  margin-inline-end: 8px;
+  padding: 0;
+  color: var(--demo-text-muted);
+}
+
+.demo-choice label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--demo-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.demo-choice label:has(:checked) {
+  border-color: var(--demo-text);
+}
+
+.demo-choice input {
+  margin: 0;
+  accent-color: var(--demo-text);
+}
+
+.demo-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+.demo-summary p {
+  margin: 0;
+}
+
+.demo-query {
+  color: var(--demo-text-muted);
+}
+
+.demo-query code {
+  color: var(--demo-text);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.demo-main {
+  display: grid;
+  gap: 16px;
+}
+
+.demo-table {
+  overflow-x: auto;
+  border: 1px solid var(--demo-border);
+  border-radius: 10px;
+}
+
+.demo-table:focus-visible,
+.demo-title:focus-visible {
+  outline: 2px solid var(--demo-text);
+  outline-offset: 2px;
+}
+
+.demo table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.demo caption {
+  padding: 10px 12px;
+  font-weight: 600;
+  text-align: start;
+}
+
+.demo th,
+.demo td {
+  padding: 8px;
+  border-top: 1px solid var(--demo-border);
+  text-align: start;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.demo th {
+  color: var(--demo-text-muted);
+  font-weight: 500;
+  white-space: normal;
+}
+
+.demo tbody tr:hover,
+.demo tbody tr[aria-current] {
+  background: var(--demo-muted-bg);
+}
+
+.demo tbody tr[aria-current] td:first-child {
+  box-shadow: inset 3px 0 0 var(--demo-text);
+}
+
+/* The title gets the largest share and wraps to two lines, since one line at the docs width
+   cuts most titles off. A share rather than 100%, which would squeeze the labels onto two
+   lines even in a wide table. min-width stops the shrinking; narrower tables scroll. */
+.demo .demo-title-cell {
+  width: 30%;
+  min-width: 12em;
+  white-space: normal;
+}
+
+.demo-title {
+  display: -webkit-box;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.demo-title:hover {
+  text-decoration: underline;
+}
+
+.demo-muted {
+  color: var(--demo-text-muted);
+}
+
+.demo .demo-number {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* Room for two labels per line; the title column would otherwise squeeze it to one. */
+.demo .demo-labels {
+  min-width: 11em;
+  white-space: normal;
+}
+
+.demo-label {
+  display: inline-block;
+  white-space: nowrap;
+  margin-inline-end: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--demo-border);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.demo-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.demo-trend .demo-number {
+  min-width: 2.5ch;
+}
+
+.demo-trend [data-dk-part='sparkline'] {
+  width: 3.5em;
+}
+
+.demo-panel {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(220px, 280px) minmax(280px, 1.5fr);
+  align-items: start;
+  gap: 12px 24px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--demo-border);
+  border-radius: 10px;
+}
+
+.demo-panel h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.demo-panel p {
+  margin: 4px 0 0;
+}
+
+@container (max-width: 800px) {
+  .demo-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

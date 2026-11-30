@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react';
 import { defineBrowserCommand, playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
+import { packageAlias } from './packageAlias.ts';
 import { axOption } from './src/test/axTreeCommand.ts';
 import type { EmulatedMedia } from './src/test/media';
 
@@ -15,6 +16,7 @@ const contrastTests = 'src/styles/contrast.test.tsx';
 
 export default defineConfig({
   plugins: [react()],
+  resolve: { alias: packageAlias },
   test: {
     projects: [
       {
