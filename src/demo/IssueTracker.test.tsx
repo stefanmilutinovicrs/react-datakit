@@ -2,9 +2,10 @@ import { composeStories } from '@storybook/react-vite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import '../styles/theme.css';
 import { expectNoA11yViolations } from '../test/axe';
 import * as stories from './IssueTracker.stories';
-import { defaultFilters, issues, matches, type IssueFilter } from './issues';
+import { defaultFilters, issues, matches, type IssueFilter } from '../../examples/issue-tracker/src/issues';
 
 const { Default } = composeStories(stories);
 

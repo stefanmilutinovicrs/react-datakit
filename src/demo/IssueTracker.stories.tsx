@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { IssueTracker } from './IssueTracker';
+import { IssueTracker } from '../../examples/issue-tracker/src/IssueTracker';
 
 const meta = {
   title: 'Demo',

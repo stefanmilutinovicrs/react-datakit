@@ -4,11 +4,11 @@ import jsdoc from 'eslint-plugin-jsdoc';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
-import { demoImports, libraryImports } from './eslint-rules/importBoundary.js';
+import { exampleImports, libraryImports } from './eslint-rules/importBoundary.js';
 import local from './eslint-rules/index.js';
 
 export default defineConfig(
-  globalIgnores(['dist', 'storybook-static', 'coverage', '.vitest', '**/.next', '**/next-env.d.ts']),
+  globalIgnores(['dist', 'storybook-static', 'coverage', '.vitest', '**/.next', '**/next-env.d.ts', 'examples/*/dist']),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   reactHooks.configs.flat['recommended-latest'],
@@ -46,12 +46,17 @@ export default defineConfig(
   },
   {
     files: ['src/**'],
-    ignores: ['src/demo/**'],
     rules: { 'no-restricted-imports': ['error', libraryImports] },
   },
   {
-    files: ['src/demo/**'],
-    rules: { 'no-restricted-imports': ['error', demoImports] },
+    files: ['examples/*/src/**'],
+    rules: { 'no-restricted-imports': ['error', exampleImports] },
+  },
+  {
+    // An example's own tsconfig has no paths to the source and no node_modules in CI, so it is
+    // linted with the root one, which includes it and resolves react-datakit to src/.
+    files: ['examples/**/*.{ts,tsx}'],
+    languageOptions: { parserOptions: { projectService: false, project: './tsconfig.json' } },
   },
   {
     files: ['**/*.test.{ts,tsx}'],

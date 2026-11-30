@@ -3,7 +3,6 @@ import { Combobox } from 'react-datakit/combobox';
 import { FilterBar, filtersToSearchParams } from 'react-datakit/filterbar';
 import { MultiSelect } from 'react-datakit/multiselect';
 import { Sparkline } from 'react-datakit/sparkline';
-import 'react-datakit/styles.css';
 import './demo.css';
 import {
   defaultFilters,

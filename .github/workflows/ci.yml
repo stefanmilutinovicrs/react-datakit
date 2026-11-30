@@ -22,6 +22,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            examples/*/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npx vitest run --project node
@@ -31,6 +34,8 @@ jobs:
       - run: npm run check:package
       - run: npm run size
       - run: npm run build-storybook
+      # StackBlitz runs the example from npm; this builds it against the packed local package.
+      - run: npm run check:examples
 
   test:
     name: Test (${{ matrix.browser }})

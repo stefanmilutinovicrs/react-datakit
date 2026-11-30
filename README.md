@@ -20,7 +20,7 @@ Headless, accessible React components for data-heavy apps: admin panels, dashboa
 
 ## Demo
 
-An [issue tracker](https://stefanmilutinovicrs.github.io/react-datakit/?path=/docs/demo--docs) built from all five components: filters kept in the URL, a table with sparklines, and an edit panel with a combobox and a multi-select. Its source in [`src/demo`](https://github.com/stefanmilutinovicrs/react-datakit/tree/main/src/demo) imports the package the way an app does.
+An [issue tracker](https://stefanmilutinovicrs.github.io/react-datakit/?path=/docs/demo--docs) built from all five components: filters kept in the URL, a table with sparklines, and an edit panel with a combobox and a multi-select. Its source in [`examples/issue-tracker`](https://github.com/stefanmilutinovicrs/react-datakit/tree/main/examples/issue-tracker) is a standalone Vite app that imports the package from npm.
 
 <a href="https://stefanmilutinovicrs.github.io/react-datakit/?path=/docs/demo--docs">
   <picture>
@@ -30,6 +30,8 @@ An [issue tracker](https://stefanmilutinovicrs.github.io/react-datakit/?path=/do
 </a>
 
 ### <a href="https://stefanmilutinovicrs.github.io/react-datakit/">Read the docs →</a>
+
+<a href="https://stackblitz.com/github/stefanmilutinovicrs/react-datakit/tree/main/examples/issue-tracker"><img src="https://developer.stackblitz.com/img/open_in_stackblitz.svg" alt="Open the issue tracker example in StackBlitz" /></a>
 
 ## Components
 

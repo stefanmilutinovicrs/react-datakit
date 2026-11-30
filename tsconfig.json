@@ -35,6 +35,8 @@
     ".storybook/*.tsx",
     "*.config.ts",
     "packageAlias.ts",
+    "examples/issue-tracker/src",
+    "examples/issue-tracker/*.ts",
     "eslint.config.js"
   ]
 }

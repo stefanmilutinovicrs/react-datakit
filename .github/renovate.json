@@ -28,6 +28,16 @@
       "automerge": true
     },
     {
+      "matchFileNames": ["examples/issue-tracker/package.json"],
+      "groupName": "Issue tracker example",
+      "description": "The example installs from its own lockfile on StackBlitz; bump moves react-datakit to each release."
+    },
+    {
+      "matchFileNames": ["examples/issue-tracker/package.json"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true
+    },
+    {
       "matchPackageNames": ["playwright", "@playwright/test"],
       "groupName": "Playwright",
       "description": "Same version in the root and the fixture, so both use the same downloaded browsers."
