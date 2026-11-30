@@ -69,10 +69,11 @@
     --_dk-accent-dark: #2b6bee;
   }
 
-  /* Resolved on every part, not on :root, so they follow tokens set on any subtree and the
-     nearest data-dk-theme. */
-  :where([data-dk-part]) {
-    color-scheme: var(--_dk-color-scheme, light dark);
+  /* Resolved again on every part, not only on :root, so parts follow tokens set on any subtree
+     and the nearest data-dk-theme; data-dk-theme="inherit" re-resolves the outputs for an app
+     subtree without forcing a scheme. Theme rules read only the private values, so setting a
+     --dk-color-* output never changes a part. */
+  :where(:root, :host, [data-dk-theme], [data-dk-accent], [data-dk-part]) {
     --_dk-accent: var(
       --dk-accent,
       var(--_dk-light, var(--_dk-accent-light, #4f46e5)) var(--_dk-dark, var(--_dk-accent-dark, #6061ef))
@@ -82,20 +83,40 @@
     --_dk-border: var(--dk-border, var(--_dk-light, #e4e4e7) var(--_dk-dark, #2e2e33));
     --_dk-text: var(--dk-text, var(--_dk-light, #18181b) var(--_dk-dark, #fafafa));
     --_dk-text-muted: var(--dk-text-muted, var(--_dk-light, #6f6f78) var(--_dk-dark, #a1a1aa));
-    --_dk-shadow: var(--_dk-light, rgb(0 0 0 / 0.08)) var(--_dk-dark, rgb(0 0 0 / 0.5));
+    --_dk-background: var(--dk-background, var(--_dk-light, #ffffff) var(--_dk-dark, #09090b));
+    --_dk-ring: var(--dk-ring, var(--_dk-accent));
+    --_dk-shadow: var(--dk-shadow, var(--_dk-light, rgb(0 0 0 / 0.08)) var(--_dk-dark, rgb(0 0 0 / 0.5)));
     --_dk-accent-subtle: var(--dk-accent-subtle, color-mix(in srgb, var(--_dk-accent) 12%, var(--_dk-surface)));
     --_dk-accent-text: var(
       --dk-accent-text,
       var(--_dk-light, color-mix(in srgb, var(--_dk-accent) 80%, var(--_dk-text)))
         var(--_dk-dark, color-mix(in srgb, var(--_dk-accent) 55%, #fff))
     );
+    --dk-color-accent: var(--_dk-accent);
+    --dk-color-on-accent: var(--dk-on-accent);
+    --dk-color-accent-subtle: var(--_dk-accent-subtle);
+    --dk-color-accent-text: var(--_dk-accent-text);
+    --dk-color-surface: var(--_dk-surface);
+    --dk-color-muted: var(--_dk-muted);
+    --dk-color-border: var(--_dk-border);
+    --dk-color-text: var(--_dk-text);
+    --dk-color-text-muted: var(--_dk-text-muted);
+    --dk-color-background: var(--_dk-background);
+    --dk-color-ring: var(--_dk-ring);
+    --dk-color-shadow: var(--_dk-shadow);
+    --dk-scheme: var(--_dk-light, light) var(--_dk-dark, dark);
+  }
+
+  :where([data-dk-part]) {
+    color-scheme: var(--_dk-color-scheme, light dark);
     --_dk-option-radius: min(calc(var(--dk-radius) - 2px), 8px);
     font: inherit;
     font-size: var(--dk-font-size);
     box-sizing: border-box;
   }
 
-  /* Your content inside a part, such as an avatar in an option, reads the resolved tokens. */
+  /* Deprecated for --dk-color-*, removed in 1.0.0: kept so content inside a part that reads
+     var(--dk-surface) and the other inputs still gets the resolved color. */
   :where([data-dk-part]) > :where(:not([data-dk-part])) {
     --dk-accent: var(--_dk-accent);
     --dk-surface: var(--_dk-surface);
@@ -106,7 +127,7 @@
   }
 
   :where([data-dk-part]:focus-visible) {
-    outline: 2px solid var(--_dk-accent);
+    outline: 2px solid var(--_dk-ring);
     outline-offset: 2px;
   }
 
@@ -167,7 +188,7 @@
     [data-dk-part='multiselect-control']:has([data-dk-part='multiselect-input']:focus-visible)
   ) {
     outline: none;
-    border-color: var(--_dk-accent);
+    border-color: var(--_dk-ring);
     box-shadow: 0 0 0 3px var(--_dk-accent-subtle);
   }
 
@@ -926,7 +947,7 @@
 
   :where([data-dk-part='filterbar-editor-input']:focus-visible) {
     outline: none;
-    border-color: var(--_dk-accent);
+    border-color: var(--_dk-ring);
     box-shadow: 0 0 0 3px var(--_dk-accent-subtle);
   }
 

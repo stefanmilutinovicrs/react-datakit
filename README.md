@@ -292,7 +292,7 @@ A `Sparkline` with only the default line needs no client file: `<Sparkline data=
 
 ### Light and dark
 
-Components follow `prefers-color-scheme`. Set `data-dk-theme="light"` or `data-dk-theme="dark"` on any element to force a subtree; nested subtrees can differ. The theme sets `color-scheme` on the components only, never on your page, and labels keep your page's text color.
+Components follow `prefers-color-scheme`. Set `data-dk-theme="light"` or `data-dk-theme="dark"` on any element to force a subtree; nested subtrees can differ. `data-dk-theme="inherit"` keeps the scheme around it; see [Theme tokens](#theme-tokens). The theme sets `color-scheme` on the components only, never on your page, and labels keep your page's text color.
 
 If your app has no dark mode, force light on the whole page, or components turn dark on a dark OS:
 
@@ -319,26 +319,54 @@ Any other color works with `--dk-accent` on any element; it wins over a preset o
 }
 ```
 
-### Tokens
+### Theme tokens
 
-| Variable              | Default (light / dark)                | Used for                                                          |
-| --------------------- | ------------------------------------- | ----------------------------------------------------------------- |
-| `--dk-accent`         | `#4f46e5` / `#6061ef`                 | focus border, selected checks, range ends                         |
-| `--dk-on-accent`      | `#ffffff`                             | text and checks on the accent                                     |
-| `--dk-accent-subtle`  | accent 12% over the surface           | chips, the range, the active preset, the focus ring               |
-| `--dk-accent-text`    | accent 80% with text / 55% with white | text on `--dk-accent-subtle`                                      |
-| `--dk-surface`        | `#ffffff` / `#18181b`                 | fields and popups                                                 |
-| `--dk-muted`          | `#f4f4f5` / `#27272a`                 | highlighted option, hover                                         |
-| `--dk-border`         | `#e4e4e7` / `#2e2e33`                 | borders                                                           |
-| `--dk-text`           | `#18181b` / `#fafafa`                 | text in fields and popups                                         |
-| `--dk-text-muted`     | `#6f6f78` / `#a1a1aa`                 | placeholders, secondary text, icons, checkbox outlines            |
-| `--dk-radius`         | `8px`                                 | fields; popups add 2px up to 12px, options take 2px off up to 8px |
-| `--dk-control-height` | `36px`                                | minimum field height                                              |
-| `--dk-font-size`      | `inherit`                             | font size of every part                                           |
+You set the inputs, `--dk-*`, on any element. The theme resolves them with the scheme and the accent into the outputs, `--dk-color-*` and `--dk-scheme`, which your own CSS reads. Outputs are read-only: components never read them, so setting one changes nothing.
 
-Each part resolves the color defaults itself, so they follow the nearest `data-dk-theme` and any token set on a subtree. The theme doesn't use `light-dark()`, so it also works when your build transpiles that function for older browsers (Next.js and Vite do by default). Inside a component, for example in an option's content, `var(--dk-surface)` and the other color tokens give the resolved color. Outside components they are only set if you set them.
+| Input                 | Output                     | Default (light / dark)                | Used for                                                             |
+| --------------------- | -------------------------- | ------------------------------------- | -------------------------------------------------------------------- |
+| `--dk-accent`         | `--dk-color-accent`        | `#4f46e5` / `#6061ef`                 | selected checks, range ends                                          |
+| `--dk-on-accent`      | `--dk-color-on-accent`     | `#ffffff`                             | text and checks on the accent                                        |
+| `--dk-accent-subtle`  | `--dk-color-accent-subtle` | accent 12% over the surface           | chips, the range, the active preset, the glow around a focused field |
+| `--dk-accent-text`    | `--dk-color-accent-text`   | accent 80% with text / 55% with white | text on `--dk-accent-subtle`                                         |
+| `--dk-surface`        | `--dk-color-surface`       | `#ffffff` / `#18181b`                 | fields and popups                                                    |
+| `--dk-muted`          | `--dk-color-muted`         | `#f4f4f5` / `#27272a`                 | highlighted option, hover                                            |
+| `--dk-border`         | `--dk-color-border`        | `#e4e4e7` / `#2e2e33`                 | borders                                                              |
+| `--dk-text`           | `--dk-color-text`          | `#18181b` / `#fafafa`                 | text in fields and popups                                            |
+| `--dk-text-muted`     | `--dk-color-text-muted`    | `#6f6f78` / `#a1a1aa`                 | placeholders, secondary text, icons, checkbox outlines               |
+| `--dk-background`     | `--dk-color-background`    | `#ffffff` / `#09090b`                 | your page behind the components; no part paints it                   |
+| `--dk-ring`           | `--dk-color-ring`          | the accent                            | focus outline and the border of a focused field                      |
+| `--dk-shadow`         | `--dk-color-shadow`        | black at 8% / 50%                     | popup shadows                                                        |
+| `data-dk-theme`       | `--dk-scheme`              | `light` / `dark`                      | a value for `color-scheme`                                           |
+| `--dk-radius`         |                            | `8px`                                 | fields; popups add 2px up to 12px, options take 2px off up to 8px    |
+| `--dk-control-height` |                            | `36px`                                | minimum field height                                                 |
+| `--dk-font-size`      |                            | `inherit`                             | font size of every part                                              |
 
-To change a color in both schemes, give a pair, e.g. `--dk-surface: light-dark(#fff, #0b0b0f)`. If your build transpiles `light-dark()`, set the dark value in a `[data-dk-theme='dark']` or `prefers-color-scheme: dark` rule instead. `--dk-accent-subtle` and `--dk-accent-text` are computed on every part, so they follow a `--dk-accent` set on any subtree; setting them replaces the computed value.
+Outputs are resolved on `:root`, on every element with `data-dk-theme` or `data-dk-accent`, and on every part, and inherited below. Each part resolves the inputs itself, so components follow the nearest `data-dk-theme` and any input set on a subtree. Outputs read outside components only change where they are resolved again: if you set an input on your own element, add `data-dk-theme="inherit"` to it. That keeps the scheme and the accent around it and re-resolves the outputs there.
+
+Your app can use the same colors as the components:
+
+```css
+.app {
+  color-scheme: var(--dk-scheme);
+  background: var(--dk-color-background);
+  color: var(--dk-color-text);
+}
+
+.sidebar {
+  border-inline-end: 1px solid var(--dk-color-border);
+}
+```
+
+```html
+<aside class="sidebar" data-dk-theme="inherit" style="--dk-surface: #fafaf9">…</aside>
+```
+
+The theme doesn't use `light-dark()`, so it also works when your build transpiles that function for older browsers (Next.js and Vite do by default).
+
+To change a color in both schemes, give a pair, e.g. `--dk-surface: light-dark(#fff, #0b0b0f)`. If your build transpiles `light-dark()`, set the dark value in a `[data-dk-theme='dark']` or `prefers-color-scheme: dark` rule instead. `--dk-accent-subtle`, `--dk-accent-text` and `--dk-ring` are computed from the accent wherever it is set; setting them replaces the computed value.
+
+**Deprecated:** inside a component, for example in an option's content, `var(--dk-surface)` and the other color inputs still give the resolved color, as in 0.4.0. Read `--dk-color-surface` and the other outputs instead; the inputs stop resolving there in 1.0.0.
 
 ### Parts and state
 
