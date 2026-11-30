@@ -31,7 +31,8 @@ An [issue tracker](https://stefanmilutinovicrs.github.io/react-datakit/?path=/do
 
 ### <a href="https://stefanmilutinovicrs.github.io/react-datakit/">Read the docs →</a>
 
-<a href="https://stackblitz.com/github/stefanmilutinovicrs/react-datakit/tree/main/examples/issue-tracker"><img src="https://developer.stackblitz.com/img/open_in_stackblitz.svg" alt="Open the issue tracker example in StackBlitz" /></a>
+<a href="https://stackblitz.com/github/stefanmilutinovicrs/react-datakit/tree/main/examples/issue-tracker"><img src="https://developer.stackblitz.com/img/open_in_stackblitz.svg" height="32" alt="Open the issue tracker example in StackBlitz" /></a>
+<a href="https://codesandbox.io/p/devbox/github/stefanmilutinovicrs/react-datakit/tree/main/examples/issue-tracker"><img src="https://assets.codesandbox.io/github/button-edit-lime.svg" height="32" alt="Open the issue tracker example in CodeSandbox" /></a>
 
 ## Components
 
