@@ -25,6 +25,7 @@ export default defineConfig({
           name: 'node',
           include: [
             'eslint-rules/**/*.test.js',
+            'stylelint-rules/**/*.test.js',
             'src/filterbar/schema/**/*.test.ts',
             'src/shared/plainSpaces.test.ts',
             'src/sparkline/geometry.test.ts',
