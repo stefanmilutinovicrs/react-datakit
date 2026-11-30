@@ -6,6 +6,7 @@ import { Combobox } from '../combobox';
 import { DateRangePicker } from '../daterangepicker';
 import { FilterBar, dateField, enumField, textField } from '../filterbar';
 import { MultiSelect } from '../multiselect';
+import { Sparkline } from '../sparkline';
 import { contrast, isTransparent, mix, toHex, toRgb, type Rgb } from '../test/color';
 import { emulateMedia } from '../test/media';
 import './theme.css';
@@ -573,4 +574,210 @@ describe('theme tokens', () => {
       }
     },
   );
+});
+
+describe('component variables', () => {
+  const variables = {
+    '--dk-popup-z-index': '1300',
+    '--dk-popup-offset': '12px',
+    '--dk-popup-radius': '3px',
+    '--dk-list-max-height': '100px',
+    '--dk-field-min-width': '20rem',
+    '--dk-daterangepicker-day-size': '40px',
+    '--dk-daterangepicker-month-gap': '50px',
+    '--dk-filterbar-value-max-width': '5rem',
+    '--dk-filterbar-editor-width': '22rem',
+    '--dk-sparkline-stroke-width': '3px',
+    '--dk-sparkline-area-opacity': '0.4',
+    '--dk-sparkline-marker-size': '9px',
+  } as CSSProperties;
+
+  const gapBelow = (above: Element, below: Element) =>
+    below.getBoundingClientRect().top - above.getBoundingClientRect().bottom;
+
+  function Line() {
+    return (
+      <Sparkline data={[1, 3, 2]} label="Sales">
+        <Sparkline.Area />
+        <Sparkline.Line />
+        <Sparkline.Marker at="last" />
+      </Sparkline>
+    );
+  }
+
+  it('the MultiSelect follows variables set on an ancestor', async () => {
+    await render(
+      <div style={variables}>
+        <Multi />
+      </div>,
+    );
+    await openMulti();
+    const popup = getComputedStyle(part('multiselect-popup'));
+    expect(popup.zIndex).toBe('1300');
+    expect(popup.borderRadius).toBe('3px');
+    expect(getComputedStyle(part('multiselect-list')).maxHeight).toBe('100px');
+    expect(gapBelow(part('multiselect'), part('multiselect-popup'))).toBeCloseTo(12, 0);
+    expect(getComputedStyle(part('multiselect')).minWidth).toBe('320px');
+  });
+
+  it('the DateRangePicker follows variables set on an ancestor', async () => {
+    await render(
+      <div style={variables}>
+        <Picker />
+      </div>,
+    );
+    const popover = getComputedStyle(part('daterangepicker-popover'));
+    expect(popover.zIndex).toBe('1300');
+    expect(popover.borderRadius).toBe('3px');
+    expect(gapBelow(part('daterangepicker-trigger'), part('daterangepicker-popover'))).toBeCloseTo(12, 0);
+    expect(getComputedStyle(part('daterangepicker-trigger')).minWidth).toBe('320px');
+    expect(getComputedStyle(part('daterangepicker-months')).columnGap).toBe('50px');
+    const box = day('2026-03-11').getBoundingClientRect();
+    expect(box.width).toBeCloseTo(40, 1);
+    expect(box.height).toBeCloseTo((40 * 8) / 9, 1);
+  });
+
+  it('the FilterBar follows variables set on an ancestor', async () => {
+    await render(
+      <div style={variables}>
+        <Bar />
+      </div>,
+    );
+    expect(getComputedStyle(part('filterbar-value')).maxWidth).toBe('80px');
+    await userEvent.click(page.getByRole('button', { name: 'Kind is', exact: true }));
+    const menu = getComputedStyle(part('filterbar-operator-menu'));
+    expect(menu.zIndex).toBe('1300');
+    expect(menu.borderRadius).toBe('3px');
+    expect(gapBelow(part('filterbar-chip'), part('filterbar-operator-menu'))).toBeCloseTo(12, 0);
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(page.getByRole('button', { name: 'Kind is bug' }));
+    const editor = getComputedStyle(part('filterbar-editor'));
+    expect(editor.width).toBe('352px');
+    expect(editor.borderRadius).toBe('3px');
+    expect(getComputedStyle(part('combobox-list')).maxHeight).toBe('100px');
+  });
+
+  it('the Sparkline follows variables set on an ancestor', async () => {
+    await render(
+      <div style={variables}>
+        <Line />
+      </div>,
+    );
+    expect(getComputedStyle(part('sparkline-line')).strokeWidth).toBe('3px');
+    expect(getComputedStyle(part('sparkline-area')).fillOpacity).toBe('0.4');
+    expect(getComputedStyle(part('sparkline-marker')).strokeWidth).toBe('9px');
+  });
+
+  it('keeps the defaults when nothing is set', async () => {
+    await render(
+      <>
+        <Picker />
+        <Line />
+      </>,
+    );
+    const popover = getComputedStyle(part('daterangepicker-popover'));
+    expect(popover.zIndex).toBe('10');
+    expect(popover.borderRadius).toBe('10px');
+    expect(gapBelow(part('daterangepicker-trigger'), part('daterangepicker-popover'))).toBeCloseTo(6, 0);
+    expect(getComputedStyle(part('daterangepicker')).minWidth).toBe('256px');
+    expect(getComputedStyle(part('daterangepicker-months')).columnGap).toBe('24px');
+    const box = day('2026-03-11').getBoundingClientRect();
+    expect(box.width).toBeCloseTo(36, 1);
+    expect(box.height).toBeCloseTo(32, 1);
+    expect(getComputedStyle(part('sparkline-line')).strokeWidth).toBe('1.5px');
+    expect(getComputedStyle(part('sparkline-area')).fillOpacity).toBe('0.15');
+    expect(getComputedStyle(part('sparkline-marker')).strokeWidth).toBe('5px');
+  });
+});
+
+describe('density', () => {
+  const density = (factor: number, extra: Record<string, string> = {}) =>
+    ({ '--dk-density': String(factor), ...extra }) as CSSProperties;
+  const px = (value: string) => parseFloat(value);
+
+  it.each([0.85, 1.15])('scales heights, vertical padding and gaps at %s', async (factor) => {
+    await render(
+      <div style={density(factor)}>
+        <Select />
+        <Multi />
+      </div>,
+    );
+    expect(px(styleOf('select-input').minHeight)).toBeCloseTo(36 * factor, 1);
+    expect(px(styleOf('multi-control').minHeight)).toBeCloseTo(36 * factor, 1);
+    expect(px(styleOf('multi-control').paddingTop)).toBeCloseTo(4 * factor, 1);
+    expect(styleOf('multi-control').paddingLeft).toBe('4px');
+    expect(px(styleOf('multi-chip-bug').height)).toBeCloseTo(24 * factor, 1);
+    expect(px(getComputedStyle(part('multiselect')).rowGap)).toBeCloseTo(6 * factor, 1);
+    await openMulti();
+    const option = getComputedStyle(part('multiselect-option'));
+    expect(px(option.paddingTop)).toBeCloseTo(7 * factor, 1);
+    expect(option.paddingLeft).toBe('8px');
+    expect(px(option.columnGap)).toBeCloseTo(8 * factor, 1);
+  });
+
+  it.each([0.85, 1.15])('scales days and their spacing at %s', async (factor) => {
+    await render(
+      <div style={density(factor)}>
+        <Picker />
+      </div>,
+    );
+    const box = day('2026-03-11').getBoundingClientRect();
+    expect(box.width).toBeCloseTo(36 * factor, 1);
+    expect(box.height).toBeCloseTo(32 * factor, 1);
+    expect(px(getComputedStyle(part('daterangepicker-months')).columnGap)).toBeCloseTo(24 * factor, 1);
+    expect(px(getComputedStyle(part('daterangepicker-weekday')).paddingTop)).toBeCloseTo(4 * factor, 1);
+    expect(px(getComputedStyle(part('daterangepicker-trigger')).minHeight)).toBeCloseTo(36 * factor, 1);
+  });
+
+  it.each([0.85, 1.15])('scales FilterBar chips at %s', async (factor) => {
+    await render(
+      <div style={density(factor)}>
+        <Bar />
+      </div>,
+    );
+    expect(px(getComputedStyle(part('filterbar-chip')).height)).toBeCloseTo(28 * factor, 1);
+    expect(px(getComputedStyle(part('filterbar')).columnGap)).toBeCloseTo(6 * factor, 1);
+  });
+
+  it.each([0.85, 1.15])('leaves font sizes, borders, radius and icons alone at %s', async (factor) => {
+    await render(
+      <div style={density(factor)}>
+        <Multi />
+      </div>,
+    );
+    const chip = styleOf('multi-chip-bug');
+    expect(chip.fontSize).toBe('13px');
+    expect(chip.borderRadius).toBe('6px');
+    const control = styleOf('multi-control');
+    expect(control.borderTopWidth).toBe('1px');
+    expect(control.borderRadius).toBe('8px');
+    const remove = getComputedStyle(part('multiselect-chip-remove'));
+    expect(remove.width).toBe('18px');
+    expect(remove.height).toBe('18px');
+    await openMulti();
+    expect(getComputedStyle(part('multiselect-option'), '::before').width).toBe('16px');
+  });
+
+  it('an explicit --dk-control-height wins over the density', async () => {
+    await render(
+      <div style={density(0.85, { '--dk-control-height': '40px' })}>
+        <Multi />
+      </div>,
+    );
+    expect(styleOf('multi-control').minHeight).toBe('40px');
+    expect(px(styleOf('multi-chip-bug').height)).toBeCloseTo(40 - 12 * 0.85, 1);
+  });
+
+  it('applies only to the subtree it is set on', async () => {
+    await render(
+      <>
+        <div style={density(0.85)}>
+          <Select id="compact" />
+        </div>
+        <Select id="normal" />
+      </>,
+    );
+    expect(px(styleOf('compact-input').minHeight)).toBeCloseTo(30.6, 1);
+    expect(styleOf('normal-input').minHeight).toBe('36px');
+  });
 });

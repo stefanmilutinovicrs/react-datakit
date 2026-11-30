@@ -339,7 +339,7 @@ You set the inputs, `--dk-*`, on any element. The theme resolves them with the s
 | `--dk-shadow`         | `--dk-color-shadow`        | black at 8% / 50%                     | popup shadows                                                        |
 | `data-dk-theme`       | `--dk-scheme`              | `light` / `dark`                      | a value for `color-scheme`                                           |
 | `--dk-radius`         |                            | `8px`                                 | fields; popups add 2px up to 12px, options take 2px off up to 8px    |
-| `--dk-control-height` |                            | `36px`                                | minimum field height                                                 |
+| `--dk-control-height` |                            | `36px` × density                      | minimum field height; chips and FilterBar buttons follow it          |
 | `--dk-font-size`      |                            | `inherit`                             | font size of every part                                              |
 
 Outputs are resolved on `:root`, on every element with `data-dk-theme` or `data-dk-accent`, and on every part, and inherited below. Each part resolves the inputs itself, so components follow the nearest `data-dk-theme` and any input set on a subtree. Outputs read outside components only change where they are resolved again: if you set an input on your own element, add `data-dk-theme="inherit"` to it. That keeps the scheme and the accent around it and re-resolves the outputs there.
@@ -367,6 +367,37 @@ The theme doesn't use `light-dark()`, so it also works when your build transpile
 To change a color in both schemes, give a pair, e.g. `--dk-surface: light-dark(#fff, #0b0b0f)`. If your build transpiles `light-dark()`, set the dark value in a `[data-dk-theme='dark']` or `prefers-color-scheme: dark` rule instead. `--dk-accent-subtle`, `--dk-accent-text` and `--dk-ring` are computed from the accent wherever it is set; setting them replaces the computed value.
 
 **Deprecated:** inside a component, for example in an option's content, `var(--dk-surface)` and the other color inputs still give the resolved color, as in 0.4.0. Read `--dk-color-surface` and the other outputs instead; the inputs stop resolving there in 1.0.0.
+
+### Component variables
+
+These inputs change one size or one value and are read where it is used, with the default below as the fallback. Set them on any element; they apply to every component inside it. `--dk-popup-*` applies to every popup: the Combobox and MultiSelect lists, the DateRangePicker popover and the FilterBar menus and editor.
+
+| Variable                         | Default                                  | Used for                                                         |
+| -------------------------------- | ---------------------------------------- | ---------------------------------------------------------------- |
+| `--dk-popup-z-index`             | `10`                                     | the stacking order of popups; raise it above your app's overlays |
+| `--dk-popup-offset`              | `6px`                                    | the space between a field and its popup                          |
+| `--dk-popup-radius`              | `--dk-radius` + 2px, up to 12px          | popup corners                                                    |
+| `--dk-list-max-height`           | `18rem`; `14rem` in the FilterBar editor | the height at which an option list scrolls                       |
+| `--dk-field-min-width`           | `16rem`                                  | the minimum width of a Combobox, MultiSelect and DateRangePicker |
+| `--dk-daterangepicker-day-size`  | `2.25rem` × density                      | the width of a day; its height is 8/9 of it                      |
+| `--dk-daterangepicker-month-gap` | `24px` × density                         | the space between months                                         |
+| `--dk-filterbar-value-max-width` | `16rem`                                  | the width at which a chip's value is cut with an ellipsis        |
+| `--dk-filterbar-editor-width`    | `18rem`                                  | the width of the value editor                                    |
+| `--dk-sparkline-stroke-width`    | `1.5px`                                  | the line                                                         |
+| `--dk-sparkline-area-opacity`    | `0.15`                                   | the area under the line                                          |
+| `--dk-sparkline-marker-size`     | `5px`                                    | the diameter of a marker                                         |
+
+### Density
+
+`--dk-density` is a unitless factor, `1` by default. It multiplies vertical padding, gaps, the control height, chip height and day size, but not font sizes, borders, radius or icons. It inherits, so it works on any subtree; around `0.85` is compact and `1.15` comfortable.
+
+```css
+.data-table-toolbar {
+  --dk-density: 0.85;
+}
+```
+
+A size set explicitly, such as `--dk-control-height` or `--dk-daterangepicker-day-size`, wins over the density.
 
 ### Parts and state
 
