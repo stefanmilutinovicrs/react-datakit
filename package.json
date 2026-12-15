@@ -14,7 +14,6 @@
     "select",
     "multiselect",
     "tags-input",
-    "chips",
     "datepicker",
     "date-picker",
     "date-range-picker",
@@ -24,7 +23,8 @@
     "sparkline",
     "nextjs",
     "tailwind",
-    "shadcn"
+    "shadcn",
+    "typescript"
   ],
   "license": "MIT",
   "author": "Stefan Milutinović",
