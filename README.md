@@ -421,6 +421,10 @@ A size set explicitly, such as `--dk-control-height` or `--dk-daterangepicker-da
   @layer datakit, theme, base, components, utilities;
   ```
 
+### Without the theme
+
+If you style everything yourself, for example with Tailwind, leave out `styles.css`. The [No styles](https://stefanmilutinovicrs.github.io/react-datakit/?path=/story/styling--no-styles) story shows what you start from: every component with its behavior and ARIA but no layout. Popups render in place without positioning, the calendar grid has no columns and the sparkline marks have no paint, so those are yours to add. Style the parts with `className` or `[data-dk-part]` and their state data attributes.
+
 ## Get involved
 
 - We welcome issues and pull requests!
