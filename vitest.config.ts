@@ -33,12 +33,16 @@ export default defineConfig({
           environment: 'node',
         },
       },
-      ...browsers.map((browser) => ({
+      ...browsers.map((browser, index) => ({
         extends: true,
         test: {
           name: browser,
           include: ['src/**/*.test.{ts,tsx}'],
           exclude: [contrastTests],
+          // One browser at a time, with all the pages, as CI runs them. Three engines at once
+          // saturated the CPU: tests took twice as long and long ones hit the timeout, and the
+          // run was no faster than one browser after another.
+          sequence: { groupOrder: index },
           browser: {
             enabled: true,
             headless: true,
@@ -55,7 +59,7 @@ export default defineConfig({
           include: [contrastTests],
           // A minute of axe runs on every story; alongside the browser projects it starved
           // their pages, so it runs on its own once they are done.
-          sequence: { groupOrder: 1 },
+          sequence: { groupOrder: browsers.length },
           browser: {
             enabled: true,
             headless: true,
