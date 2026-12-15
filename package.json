@@ -4,17 +4,26 @@
   "description": "Headless, accessible React components for data-heavy apps: Combobox, MultiSelect, DateRangePicker, FilterBar and Sparkline.",
   "keywords": [
     "react",
+    "react-component",
     "headless",
+    "headless-ui",
     "accessibility",
     "a11y",
-    "wai-aria",
     "combobox",
+    "autocomplete",
+    "select",
     "multiselect",
+    "tags-input",
+    "datepicker",
+    "date-picker",
     "date-range-picker",
-    "filterbar",
+    "calendar",
     "filters",
+    "data-table",
     "sparkline",
-    "svg",
+    "nextjs",
+    "tailwind",
+    "shadcn",
     "typescript"
   ],
   "license": "MIT",
@@ -26,7 +35,7 @@
   "bugs": {
     "url": "https://github.com/stefanmilutinovicrs/react-datakit/issues"
   },
-  "homepage": "https://github.com/stefanmilutinovicrs/react-datakit#readme",
+  "homepage": "https://stefanmilutinovicrs.github.io/react-datakit/",
   "type": "module",
   "sideEffects": [
     "**/*.css"
