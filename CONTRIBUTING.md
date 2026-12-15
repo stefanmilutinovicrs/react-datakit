@@ -141,6 +141,8 @@ npm run test:next
 
 `npm test` runs the tests in Chromium only, which is enough while you work.
 
+On Windows, a WebKit test sometimes fails with `locator.click: Timeout … exceeded` at `waiting for element to be visible, enabled and stable`, often for several tests in the same file. Playwright's WebKit on Windows can stop rendering a page for up to a minute; this isn't a bug in the components or the tests, and CI, which runs on Linux, doesn't hit it. Run the file again, for example `npx vitest run --project webkit src/combobox`.
+
 `npm run test:visual` compares screenshots of the default theme with the ones in `src/styles/screenshots/`. Screenshots depend on the OS, so they are always taken on Linux, in the Playwright Docker image that matches the installed Playwright; you need [Docker](https://docs.docker.com/get-started/get-docker/) running. After a change to the theme, run `npm run test:visual:update` and commit the new screenshots. Without Docker, push your change: when the CI job fails, its `visual-diffs` artifact holds the new screenshots (`<name>-actual.png`, or `<name>-reference.png` for a new one) to commit as `src/styles/screenshots/<name>.png`.
 
 `npm run check:examples` builds each app in `examples/` the way StackBlitz runs it, but with the packed local package: `npm ci` from the example's lockfile, then the `npm pack` tarball installed with `--no-save`, then `npm run build`. It fails if an example's `react-datakit` isn't a semver range resolved from the npm registry, since StackBlitz installs from those files.
