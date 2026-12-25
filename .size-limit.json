@@ -67,5 +67,17 @@
     },
     "ignore": ["react", "react-dom"],
     "limit": "19.05 kB"
+  },
+  {
+    "name": "react-datakit/styles.css",
+    "path": "dist/styles.css",
+    "rolldown": false,
+    "limit": "6 kB"
+  },
+  {
+    "name": "react-datakit/bridges/shadcn.css",
+    "path": "dist/bridges/shadcn.css",
+    "rolldown": false,
+    "limit": "1 kB"
   }
 ]

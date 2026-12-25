@@ -10,6 +10,10 @@ const common = {
   clean: true,
 } satisfies UserConfig;
 
+// CSS that maps a design system's variables to the theme's; each has its own "exports" key and
+// a line in .size-limit.json.
+const bridges = ['shadcn'];
+
 const schemaDir = resolve('src/filterbar/schema');
 
 // The client entries import the filter schema as the package's own subpath instead of bundling a
@@ -62,6 +66,10 @@ export default defineConfig([
     copy: [
       { from: 'src/styles/theme.css', to: 'dist', rename: 'styles.css' },
       { from: 'src/styles/styles.css.d.cts', to: 'dist' },
+      ...bridges.flatMap((name) => [
+        { from: `src/bridges/${name}.css`, to: 'dist/bridges' },
+        { from: 'src/styles/styles.css.d.cts', to: 'dist/bridges', rename: `${name}.css.d.cts` },
+      ]),
     ],
   },
   {
