@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { MultiSelect } from '../multiselect';
 import themeCss from '../styles/theme.css?inline';
+import { addCss, expectMapped, Field, removeCss, resolve, schemeOf, styleOf } from '../test/bridge';
 import { toHex, toRgb } from '../test/color';
 import { emulateMedia } from '../test/media';
 import { ShadowRoot } from '../test/ShadowRoot';
@@ -26,53 +26,6 @@ const mapping = {
   ring,
 };
 
-const sheets: HTMLStyleElement[] = [];
-
-function addCss(...files: string[]) {
-  for (const css of files) {
-    const style = document.createElement('style');
-    style.textContent = css;
-    document.head.append(style);
-    sheets.push(style);
-  }
-}
-
-/** A color as computed on `parent`, so two variables compare equal however they are written. */
-function resolve(parent: Element | ShadowRoot, value: string): string {
-  const probe = document.createElement('div');
-  probe.style.backgroundColor = value;
-  parent.append(probe);
-  const color = getComputedStyle(probe).backgroundColor;
-  probe.remove();
-  return color;
-}
-
-function expectMapped(element: Element | ShadowRoot) {
-  for (const [output, value] of Object.entries(mapping)) {
-    const expected = resolve(element, value);
-    expect(expected, value).not.toBe('rgba(0, 0, 0, 0)');
-    expect(resolve(element, `var(--dk-color-${output})`), output).toBe(expected);
-  }
-}
-
-const tag = { id: 'bug' };
-
-function Field({ id }: { id: string }) {
-  return (
-    <MultiSelect items={[tag]} defaultValue={[tag]} itemToString={(t) => t?.id ?? ''} itemToKey={(t) => t.id}>
-      <MultiSelect.Label>{id}</MultiSelect.Label>
-      <MultiSelect.Control data-testid={id}>
-        <MultiSelect.Chips>
-          {() => <MultiSelect.Chip data-testid={`${id}-chip`}>bug</MultiSelect.Chip>}
-        </MultiSelect.Chips>
-        <MultiSelect.Input />
-      </MultiSelect.Control>
-    </MultiSelect>
-  );
-}
-
-const styleOf = (id: string) => getComputedStyle(page.getByTestId(id).element());
-const schemeOf = (element: Element) => getComputedStyle(element).getPropertyValue('--dk-scheme').trim();
 const Dark = ({ children }: { children: ReactNode }) => (
   <div className="dark" data-testid="dark">
     {children}
@@ -84,7 +37,7 @@ describe('shadcn bridge', () => {
   beforeEach(() => emulateMedia({ colorScheme: 'dark' }));
 
   afterEach(async () => {
-    for (const style of sheets.splice(0)) style.remove();
+    removeCss();
     document.documentElement.removeAttribute('class');
     await emulateMedia({ colorScheme: null });
   });
@@ -97,7 +50,7 @@ describe('shadcn bridge', () => {
 
     it('maps the variables on :root, light on a dark OS', async () => {
       await render(<Field id="field" />);
-      expectMapped(document.documentElement);
+      expectMapped(document.documentElement, mapping);
       expect(schemeOf(document.documentElement)).toBe('light');
       expect(toHex(styleOf('field').backgroundColor)).toBe('#ffffff');
       expect(toHex(styleOf('field').color)).toBe('#0a0a0a');
@@ -108,7 +61,7 @@ describe('shadcn bridge', () => {
     it('.dark on <html> switches the page to dark', async () => {
       document.documentElement.className = 'dark';
       await render(<Field id="field" />);
-      expectMapped(document.documentElement);
+      expectMapped(document.documentElement, mapping);
       expect(schemeOf(document.documentElement)).toBe('dark');
       expect(toHex(styleOf('field').backgroundColor)).toBe('#171717');
       expect(toHex(styleOf('field').color)).toBe('#fafafa');
@@ -125,7 +78,7 @@ describe('shadcn bridge', () => {
         </>,
       );
       const dark = page.getByTestId('dark').element();
-      expectMapped(dark);
+      expectMapped(dark, mapping);
       expect(schemeOf(dark)).toBe('dark');
       expect(toHex(styleOf('inside').backgroundColor)).toBe('#171717');
       expect(styleOf('inside').colorScheme).toBe('dark');
@@ -187,9 +140,9 @@ describe('shadcn bridge', () => {
     if (!root) throw new Error('No shadow root.');
     await expect.poll(() => root.querySelector('.dark')).not.toBeNull();
     const dark = root.querySelector('.dark') as Element;
-    expectMapped(root);
+    expectMapped(root, mapping);
     expect(schemeOf(root.host)).toBe('light');
-    expectMapped(dark);
+    expectMapped(dark, mapping);
     expect(schemeOf(dark)).toBe('dark');
   });
 

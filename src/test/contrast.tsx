@@ -6,7 +6,7 @@ import { DateRangePicker } from '../daterangepicker';
 import { MultiSelect } from '../multiselect';
 import { Sparkline } from '../sparkline';
 import { fragmentRules } from './axe';
-import { contrast, isTransparent, toHex } from './color';
+import { contrast, isOpaque, isTransparent, layered, toHex } from './color';
 
 interface CheckData {
   messageKey?: string;
@@ -146,13 +146,20 @@ export function Fields() {
   );
 }
 
-/** The color behind an element: its own background, or that of the nearest ancestor with one. */
-function backgroundOf(element: Element): string {
+/**
+ * The color behind an element: its own background, or that of the nearest ancestor with one. A
+ * translucent background is painted over the ones further out.
+ */
+export function backgroundOf(element: Element): string {
+  const translucent: string[] = [];
   for (let el: Element | null = element; el; el = el.parentElement) {
     const { backgroundColor } = getComputedStyle(el);
-    if (!isTransparent(backgroundColor)) return backgroundColor;
+    if (isOpaque(backgroundColor)) {
+      return translucent.length ? layered(backgroundColor, ...translucent) : backgroundColor;
+    }
+    if (!isTransparent(backgroundColor)) translucent.unshift(backgroundColor);
   }
-  return '#ffffff';
+  return layered('#ffffff', ...translucent);
 }
 
 const all = (selector: string) => [...document.querySelectorAll(selector)];

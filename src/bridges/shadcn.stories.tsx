@@ -1,14 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import themeCss from '../styles/theme.css?inline';
 import { ShadowRoot } from '../test/ShadowRoot';
-import { AssigneeField, IssueFilters, LabelsField, PeriodField, VisitsSparkline } from '../test/showcase';
+import { AllComponents } from '../test/showcase';
 import shadcnCss from './fixtures/shadcn.css?inline';
 import bridgeCss from './shadcn.css?inline';
 
 // The bridge maps :root, so in the document it would recolor every other story once loaded.
 const css = [shadcnCss, themeCss, bridgeCss].join('\n');
 
-function AllComponents({ scheme }: { scheme: 'light' | 'dark' }) {
+function Themed({ scheme }: { scheme: 'light' | 'dark' }) {
   return (
     <ShadowRoot>
       <style>{css}</style>
@@ -26,11 +26,7 @@ function AllComponents({ scheme }: { scheme: 'light' | 'dark' }) {
           color: 'var(--foreground)',
         }}
       >
-        <IssueFilters />
-        <AssigneeField />
-        <LabelsField />
-        <PeriodField />
-        <VisitsSparkline />
+        <AllComponents />
       </div>
     </ShadowRoot>
   );
@@ -52,9 +48,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Light: Story = {
-  render: () => <AllComponents scheme="light" />,
+  render: () => <Themed scheme="light" />,
 };
 
 export const Dark: Story = {
-  render: () => <AllComponents scheme="dark" />,
+  render: () => <Themed scheme="dark" />,
 };

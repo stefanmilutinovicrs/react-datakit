@@ -125,6 +125,10 @@
       "types": "./dist/bridges/shadcn.css.d.cts",
       "default": "./dist/bridges/shadcn.css"
     },
+    "./bridges/radix.css": {
+      "types": "./dist/bridges/radix.css.d.cts",
+      "default": "./dist/bridges/radix.css"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {

@@ -478,6 +478,49 @@ Older shadcn/ui projects (Tailwind v3) keep bare HSL components in the variables
 }
 ```
 
+### Use with Radix Themes
+
+> Available from 0.6.0.
+
+`react-datakit/bridges/radix.css` gives the components the colors, radius and scaling of your [Radix Themes](https://www.radix-ui.com/themes) `<Theme>`, in light and dark. Import it with the other styles:
+
+```css
+@import '@radix-ui/themes/styles.css';
+@import 'react-datakit/styles.css';
+@import 'react-datakit/bridges/radix.css';
+```
+
+The order doesn't matter, and CSS outside a layer still wins over the theme and the bridge.
+
+| Input                 | Radix Themes variable                                               |
+| --------------------- | ------------------------------------------------------------------- |
+| `--dk-background`     | `--color-background`                                                |
+| `--dk-surface`        | `--color-panel-solid`                                               |
+| `--dk-text`           | `--gray-12`                                                         |
+| `--dk-text-muted`     | `--gray-11`                                                         |
+| `--dk-muted`          | `--gray-a3`                                                         |
+| `--dk-border`         | `--gray-a6`                                                         |
+| `--dk-accent`         | `--accent-9`, or `--accent-11` for most accents in light, see below |
+| `--dk-on-accent`      | `--accent-contrast`, white or `--gray-1`, see below                 |
+| `--dk-accent-subtle`  | `--accent-a3`                                                       |
+| `--dk-accent-text`    | `--accent-11`, mixed with 10–12% `--gray-12` in light               |
+| `--dk-ring`           | `--focus-8`, mixed with `--gray-12`: 25–29% in light, 14% in dark   |
+| `--dk-radius`         | `--radius-2`                                                        |
+| `--dk-control-height` | `--space-6`                                                         |
+
+- The components follow the nearest `<Theme>`, also a nested one with another `appearance`, `accentColor` or `grayColor`, and a Radix component around them with its own `color`. Render them inside a `<Theme>`; outside one they keep the default theme.
+- A `<Theme>` is light unless its `appearance` or a `.dark` class around it says otherwise. The OS setting is ignored, as in Radix Themes.
+- In light, every accent except `indigo`, `iris`, `violet`, `purple` and `plum` uses `--accent-11` with white text, because its `--accent-9` has less contrast on white, or with the text on it, than WCAG AA asks for. In dark, the same accents, except `gray`, keep `--accent-9` with `--gray-1` text; the others and `gray` keep white text and are 2–9% lighter there. For Radix's exact accent, add:
+
+  ```css
+  [data-accent-color] {
+    --dk-accent: var(--accent-9);
+    --dk-on-accent: var(--accent-contrast);
+  }
+  ```
+
+- To change another input, set it on `.radix-themes`, not on `:root`, because every `<Theme>` sets it again.
+
 ### Without the theme
 
 If you style everything yourself, for example with Tailwind, leave out `styles.css`. The [No styles](https://stefanmilutinovicrs.github.io/react-datakit/?path=/story/styling--no-styles) story shows what you start from: every component with its behavior and ARIA but no layout. Popups render in place without positioning, the calendar grid has no columns and the sparkline marks have no paint, so those are yours to add. Style the parts with `className` or `[data-dk-part]` and their state data attributes.

@@ -79,5 +79,11 @@
     "path": "dist/bridges/shadcn.css",
     "rolldown": false,
     "limit": "1 kB"
+  },
+  {
+    "name": "react-datakit/bridges/radix.css",
+    "path": "dist/bridges/radix.css",
+    "rolldown": false,
+    "limit": "1.25 kB"
   }
 ]
