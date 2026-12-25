@@ -56,9 +56,9 @@ function Multi({ id = 'multi' }: { id?: string }) {
 
 const march = { start: new Date('2026-03-10T00:00:00Z'), end: new Date('2026-03-14T23:59:59.999Z') };
 
-function Picker() {
+function Picker({ defaultValue = march }: { defaultValue?: typeof march }) {
   return (
-    <DateRangePicker locale="en-US" timeZone="UTC" defaultValue={march} defaultOpen>
+    <DateRangePicker locale="en-US" timeZone="UTC" defaultValue={defaultValue} defaultOpen>
       <DateRangePicker.Label>Period</DateRangePicker.Label>
       <DateRangePicker.Trigger />
       <DateRangePicker.Popover>
@@ -104,6 +104,41 @@ async function openMulti() {
   await userEvent.click(page.getByTestId('multi-input'));
   await userEvent.keyboard('{ArrowDown}');
   await expect.element(page.getByRole('listbox')).toBeVisible();
+}
+
+/** The sides of the day's focus ring that something paints over, read from a screenshot. */
+async function coveredSides(date: string): Promise<string[]> {
+  const months = part('daterangepicker-months');
+  const base64 = await page.elementLocator(months).screenshot({ save: false });
+  const image = new Image();
+  image.src = `data:image/png;base64,${base64}`;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) throw new Error('No 2D canvas context.');
+  context.drawImage(image, 0, 0);
+
+  const origin = months.getBoundingClientRect();
+  const box = day(date).getBoundingClientRect();
+  const scale = image.width / origin.width;
+  const isRing = (x: number, y: number) => {
+    const at = [(x - origin.left) * scale, (y - origin.top) * scale] as const;
+    const [r = 0, g = 0, b = 0] = context.getImageData(Math.floor(at[0]), Math.floor(at[1]), 1, 1).data;
+    return r > 200 && g < 60 && b < 60;
+  };
+  // The 2px ring starts 2px from the day, so its middle is 3px away; the corners are rounded.
+  const along = [0.3, 0.5, 0.7];
+  const sides = {
+    top: along.map((t) => isRing(box.left + box.width * t, box.top - 3)),
+    right: along.map((t) => isRing(box.right + 3, box.top + box.height * t)),
+    bottom: along.map((t) => isRing(box.left + box.width * t, box.bottom + 3)),
+    left: along.map((t) => isRing(box.left - 3, box.top + box.height * t)),
+  };
+  return Object.entries(sides)
+    .filter(([, points]) => points.includes(false))
+    .map(([side]) => side);
 }
 
 describe('theme', () => {
@@ -352,6 +387,56 @@ describe('theme', () => {
       expect(value.borderTopWidth).toBe('0px');
       await userEvent.keyboard('{Enter}');
       expect(parseFloat(getComputedStyle(part('daterangepicker-popover')).borderRadius)).toBeLessThanOrEqual(12);
+    });
+
+    describe.each(['ltr', 'rtl'])('the whole ring of a day is visible, %s', (dir) => {
+      const range = { start: new Date('2026-03-10T00:00:00Z'), end: new Date('2026-03-25T23:59:59.999Z') };
+
+      const initial = { width: window.innerWidth, height: window.innerHeight };
+      afterEach(() => page.viewport(initial.width, initial.height));
+
+      async function renderRange() {
+        await page.viewport(900, 700);
+        await render(
+          <div dir={dir} data-dk-theme="light" style={{ '--dk-ring': '#ff0000' } as CSSProperties}>
+            <Picker defaultValue={range} />
+          </div>,
+        );
+      }
+
+      async function focusDay(date: string) {
+        (day(date) as HTMLElement).focus();
+        await expect.poll(() => day(date).matches(':focus-visible')).toBe(true);
+      }
+
+      it.each([
+        ['start', '2026-03-10'],
+        ['middle', '2026-03-17'],
+        ['end', '2026-03-25'],
+      ])('at the %s of a range', async (_, date) => {
+        await renderRange();
+        await focusDay(date);
+        expect(await coveredSides(date)).toEqual([]);
+      });
+
+      it('in a hover preview', async () => {
+        await renderRange();
+        await focusDay('2026-03-11');
+        await userEvent.keyboard('{Enter}');
+        await userEvent.hover(day('2026-03-26'));
+        await expect.poll(() => day('2026-03-26').hasAttribute('data-range-end')).toBe(true);
+        expect(await coveredSides('2026-03-11')).toEqual([]);
+      });
+
+      it.each([
+        ['next', '2026-03-05'],
+        ['below', '2026-03-11'],
+      ])('when the day %s is hovered', async (_, hovered) => {
+        await renderRange();
+        await focusDay('2026-03-04');
+        await userEvent.hover(day(hovered));
+        expect(await coveredSides('2026-03-04')).toEqual([]);
+      });
     });
 
     // Playwright can't emulate forced colors in WebKit, which has no forced colors mode.

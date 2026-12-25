@@ -746,6 +746,14 @@
     background: var(--dk-on-accent);
   }
 
+  /* The days and rows after the focused one would paint their background over its ring. */
+  :where(
+    [data-dk-part='daterangepicker-grid'] > [role='row']:focus-within,
+    [data-dk-part='daterangepicker-day']:focus
+  ) {
+    z-index: 1;
+  }
+
   :where([data-dk-part='daterangepicker-day'][data-disabled]) {
     color: var(--_dk-text-muted);
   }
