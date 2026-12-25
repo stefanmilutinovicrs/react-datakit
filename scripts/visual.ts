@@ -4,13 +4,18 @@ import { readFileSync } from 'node:fs';
 // Runs the visual tests in the Playwright image that matches the installed Playwright, so
 // screenshots come from the same Linux, fonts and Chromium on every machine and in CI.
 // Linux node_modules live in a Docker volume, apart from the host's. The version comes from
-// the lockfile, so CI needs no install on the host.
+// the lockfile, so CI needs no install on the host. The browser test jobs in ci.yml take their
+// container image from --print-image, so it can't drift from the lockfile either.
 const lock = JSON.parse(readFileSync('package-lock.json', 'utf8')) as {
   packages: Record<string, { version?: string } | undefined>;
 };
 const version = lock.packages['node_modules/playwright']?.version;
 if (!version) throw new Error('playwright is missing from package-lock.json.');
 const image = `mcr.microsoft.com/playwright:v${version}-noble`;
+if (process.argv.includes('--print-image')) {
+  console.log(image);
+  process.exit();
+}
 const update = process.argv.includes('--update');
 
 const install = [

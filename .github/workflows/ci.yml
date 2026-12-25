@@ -37,9 +37,32 @@ jobs:
       # StackBlitz runs the example from npm; this builds it against the packed local package.
       - run: npm run check:examples
 
+  playwright-image:
+    name: Playwright image
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.image.outputs.image }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - id: image
+        run: |
+          image="$(node scripts/visual.ts --print-image)"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
   test:
     name: Test (${{ matrix.browser }})
+    needs: playwright-image
+    # A skipped job passes a required check. Without the image this runs on the bare runner
+    # instead, where there are no browsers, and fails.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    container:
+      image: ${{ needs.playwright-image.outputs.image }}
+      # Firefox won't start as root when $HOME belongs to the runner's user, which is 1001.
+      options: --user 1001 --ipc=host
     strategy:
       fail-fast: false
       matrix:
@@ -51,14 +74,18 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npx vitest run --project ${{ matrix.browser }}
       - if: matrix.browser == 'chromium'
         run: npx vitest run --project contrast
 
   test-react-18:
     name: Test (chromium, React 18)
+    needs: playwright-image
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    container:
+      image: ${{ needs.playwright-image.outputs.image }}
+      options: --user 1001 --ipc=host
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -68,7 +95,6 @@ jobs:
       - run: npm ci
       # peerDependencies allow React 18; the rest of CI runs on the React 19 from the lockfile.
       - run: npm install --no-save react@18 react-dom@18 @types/react@18 @types/react-dom@18
-      - run: npx playwright install --with-deps chromium
       - run: npx vitest run --project chromium
 
   next:
