@@ -46,7 +46,7 @@ export const Add = forwardRef<HTMLDivElement, FilterBarAddProps>(function Filter
         if (row.type === 'option') bar.addFilter(row.item.key);
       },
       selectOnTab: false,
-      clearOnEscape: (query) => query !== null,
+      clearOnEscape: Boolean,
       onLeave: () => {},
       onInputKeyDown: bar.onPickerKeyDown,
     },

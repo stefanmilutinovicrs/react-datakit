@@ -219,7 +219,7 @@ function useEditorOptions(props: FilterEditorProps<never>, behavior: OptionsBeha
         if (row.type === 'option') behavior.choose(keyOf(row.item));
       },
       selectOnTab: false,
-      clearOnEscape: (query) => query !== null,
+      clearOnEscape: Boolean,
       onLeave: () => {},
       // The options are the editor, so they are open from the first render and never close: Escape
       // closes the dialog in one press and Tab stays in the dialog.

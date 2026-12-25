@@ -20,6 +20,7 @@ import {
   isDev,
   isEventInside,
   optionKeys,
+  consumeEvent,
   trapTab,
   useControllableState,
   useId,
@@ -622,7 +623,7 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
         items[index]?.click();
         break;
       case 'Escape':
-        event.preventDefault();
+        consumeEvent(event);
         close();
         break;
       // Focus goes back to the button first, so the browser's Tab moves on from there and leaves the toolbar.
@@ -794,6 +795,8 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
     getOperatorMenuProps: () => ({
       id: ids.menu,
       role: 'menu',
+      // A click on the padding focuses the popup, not a dialog around it, so Escape still closes the popup.
+      tabIndex: -1,
       'aria-labelledby': openChip ? chipIds(openChip.index).operator : undefined,
       onKeyDown: onMenuKeyDown,
       'data-dk-part': filterbarParts.operatorMenu,
@@ -816,12 +819,13 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
     getEditorProps: () => ({
       id: ids.editor,
       role: 'dialog',
+      // A click on the padding focuses the popup, not a dialog around it, so Escape still closes the popup.
+      tabIndex: -1,
       'aria-modal': true,
       'aria-labelledby': editorLabelledBy,
       onKeyDown: (event) => {
         if (event.key === 'Escape') {
-          event.preventDefault();
-          event.stopPropagation();
+          consumeEvent(event);
           close();
           return;
         }

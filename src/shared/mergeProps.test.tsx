@@ -24,6 +24,15 @@ describe('mergeProps', () => {
     expect(ours).not.toHaveBeenCalled();
   });
 
+  it('calls our handler when the event was prevented before the user handler', () => {
+    const ours = vi.fn();
+    const merged = mergeProps({ onKeyDown: ours }, { onKeyDown: () => {} });
+    const event = new KeyboardEvent('keydown', { cancelable: true });
+    event.preventDefault();
+    (merged.onKeyDown as (event: Event) => void)(event);
+    expect(ours).toHaveBeenCalledOnce();
+  });
+
   it('joins class names and merges styles, keeping our computed values', () => {
     const merged = mergeProps(
       { className: 'ours', style: { top: 10, color: 'red' } },
