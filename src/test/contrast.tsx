@@ -178,7 +178,8 @@ const pseudo = (element: Element, which: string) => getComputedStyle(element, wh
  */
 export async function fieldContrastFailures(): Promise<string[]> {
   const failures: string[] = [];
-  const check = (name: string, foreground: string, background: string, minimum: number) => {
+  const check = (name: string, color: string, background: string, minimum: number) => {
+    const foreground = layered(background, color);
     const ratio = contrast(foreground, background);
     if (ratio < minimum) failures.push(`${name}: ${toHex(foreground)} on ${toHex(background)} is ${ratio.toFixed(2)}`);
   };
@@ -272,7 +273,8 @@ export function SparklineMarks() {
 export function sparklineContrastFailures(): string[] {
   const surface = getComputedStyle(page.getByTestId('surface').element()).backgroundColor;
   const failures: string[] = [];
-  const check = (name: string, foreground: string, background: string) => {
+  const check = (name: string, color: string, background: string) => {
+    const foreground = layered(background, color);
     const ratio = contrast(foreground, background);
     if (ratio < 3) failures.push(`${name}: ${toHex(foreground)} on ${toHex(background)} is ${ratio.toFixed(2)}`);
   };

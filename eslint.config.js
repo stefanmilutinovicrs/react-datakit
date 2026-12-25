@@ -59,6 +59,12 @@ export default defineConfig(
     languageOptions: { parserOptions: { projectService: false, project: './tsconfig.json' } },
   },
   {
+    // MUI is installed only in the example, so the root tsconfig can't resolve its types;
+    // `npm run check:examples` type-checks it.
+    files: ['examples/mui/**'],
+    extends: [tseslint.configs.disableTypeChecked],
+  },
+  {
     files: ['**/*.test.{ts,tsx}'],
     rules: {
       // Test callbacks often return promises from act()/rerender on purpose.

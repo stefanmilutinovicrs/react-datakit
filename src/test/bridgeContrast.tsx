@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from 'react';
 import { expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { contrast, toHex } from './color';
+import { contrast, layered, toHex } from './color';
 import {
   axeIssuesWithPopups,
   backgroundOf,
@@ -52,6 +52,6 @@ export function testBridgeContrast(Page: ComponentType<{ children: ReactNode }>)
     const hovered = backgroundOf(segment);
     expect(toHex(hovered)).not.toBe(toHex(backgroundOf(chip)));
     expect(contrast(ring(), hovered)).toBeGreaterThanOrEqual(3);
-    expect(contrast(getComputedStyle(segment).color, hovered)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(layered(hovered, getComputedStyle(segment).color), hovered)).toBeGreaterThanOrEqual(4.5);
   });
 }

@@ -36,6 +36,17 @@ jobs:
       - run: npm run build-storybook
       # StackBlitz runs the example from npm; this builds it against the packed local package.
       - run: npm run check:examples
+      # On the builds from the step above, in the image that already has the browser.
+      - run: |
+          docker run --rm --ipc=host --user "$(id -u):$(id -g)" --env CI --env HOME=/tmp \
+            --volume "$PWD:/work" --workdir /work "$(node scripts/visual.ts --print-image)" \
+            npm run test:examples
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: examples-report
+          path: test/examples/test-results
+          if-no-files-found: ignore
 
   playwright-image:
     name: Playwright image

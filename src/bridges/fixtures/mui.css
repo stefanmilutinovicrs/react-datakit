@@ -1,0 +1,35 @@
+/* The variables of MUI 9.6.0 that the bridge reads, as createTheme({ cssVariables: { colorSchemeSelector:
+   'class' }, colorSchemes: { dark: true } }) declares them: https://mui.com/material-ui/customization/css-theme-variables/
+   :host is added so they also work in a shadow root.
+   MIT License, Copyright (c) 2014 Call-Em-All: https://github.com/mui/material-ui/blob/master/LICENSE */
+:root,
+:host {
+  --mui-shape-borderRadius: 4px;
+}
+
+:root,
+:host,
+.light {
+  color-scheme: light;
+  --mui-palette-background-default: #fff;
+  --mui-palette-background-paper: #fff;
+  --mui-palette-text-primary: rgba(0, 0, 0, 0.87);
+  --mui-palette-text-secondary: rgba(0, 0, 0, 0.6);
+  --mui-palette-action-hover: rgba(0, 0, 0, 0.04);
+  --mui-palette-divider: rgba(0, 0, 0, 0.12);
+  --mui-palette-primary-main: #1976d2;
+  --mui-palette-primary-contrastText: #fff;
+}
+
+.dark {
+  color-scheme: dark;
+  --mui-palette-background-default: #121212;
+  --mui-palette-background-paper: #121212;
+  --mui-palette-text-primary: #fff;
+  --mui-palette-text-secondary: rgba(255, 255, 255, 0.7);
+  --mui-palette-action-hover: rgba(255, 255, 255, 0.08);
+  --mui-palette-divider: rgba(255, 255, 255, 0.12);
+  --mui-palette-primary-main: #90caf9;
+  --mui-palette-primary-contrastText: rgba(0, 0, 0, 0.87);
+  --mui-overlays-1: linear-gradient(rgba(255 255 255 / 0.051), rgba(255 255 255 / 0.051));
+}

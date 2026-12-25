@@ -37,6 +37,7 @@
     "packageAlias.ts",
     "examples/issue-tracker/src",
     "examples/issue-tracker/*.ts",
+    "test/examples",
     "eslint.config.js"
   ]
 }

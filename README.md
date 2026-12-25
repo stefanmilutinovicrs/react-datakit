@@ -521,6 +521,94 @@ The order doesn't matter, and CSS outside a layer still wins over the theme and 
 
 - To change another input, set it on `.radix-themes`, not on `:root`, because every `<Theme>` sets it again.
 
+### Use with MUI
+
+> Available from 0.6.0.
+
+`react-datakit/bridges/mui.css` gives the components the colors and radius of your [MUI](https://mui.com/material-ui/) theme, in light and dark. It reads MUI's [CSS theme variables](https://mui.com/material-ui/customization/css-theme-variables/overview/), so turn them on:
+
+```tsx
+import { createTheme } from '@mui/material/styles';
+import 'react-datakit/styles.css';
+import 'react-datakit/bridges/mui.css';
+
+const theme = createTheme({ cssVariables: true, colorSchemes: { dark: true } });
+```
+
+The order of the imports doesn't matter, and CSS outside a layer still wins over the theme and the bridge.
+
+| Input             | MUI variable                         |
+| ----------------- | ------------------------------------ |
+| `--dk-background` | `--mui-palette-background-default`   |
+| `--dk-surface`    | `--mui-palette-background-paper`     |
+| `--dk-text`       | `--mui-palette-text-primary`         |
+| `--dk-text-muted` | `--mui-palette-text-secondary`       |
+| `--dk-muted`      | `--mui-palette-action-hover`         |
+| `--dk-border`     | `--mui-palette-divider`              |
+| `--dk-accent`     | `--mui-palette-primary-main`         |
+| `--dk-on-accent`  | `--mui-palette-primary-contrastText` |
+| `--dk-radius`     | `--mui-shape-borderRadius`           |
+
+- The components follow MUI's color scheme with any `colorSchemeSelector`. A theme without a dark scheme stays light, also when the OS is dark.
+- An element inside the page can have its own scheme with the `class`, `data` and `data-mui-color-scheme` selectors.
+- The variables need MUI's default `mui` prefix. With another `cssVarPrefix`, set the inputs from the table yourself.
+- With the `media` selector, read `--dk-scheme` on `<body>` or inside it, not on `<html>`. It needs container style queries (Chrome 111, Safari 18, Firefox 151); in older browsers it stays `light`, while the colors are still right.
+
+Render props put MUI's own elements inside a part. Spread our props last, so `role="option"` wins over the `menuitem` role of `MenuItem`, and render the list as a `MenuList`, which `MenuItem` needs around it. In a `Dialog`, ignore the Escape that closed a popup:
+
+```tsx
+<Combobox.Input render={({ ref, ...props }) => <InputBase inputRef={ref} slotProps={{ input: props }} />} />
+<Combobox.List render={({ ref, ...props }) => <MenuList ref={ref} component="div" {...props} />}>
+  {(person: Person) => (
+    <Combobox.Option
+      item={person}
+      render={({ ref, ...props }) => <MenuItem ref={ref} component="div" tabIndex={-1} {...props} />}
+    >
+      {person.name}
+    </Combobox.Option>
+  )}
+</Combobox.List>
+
+<Dialog open={open} onClose={(event: Event | SyntheticEvent) => { if (!event.defaultPrevented) close(); }}>
+```
+
+[examples/mui](https://github.com/stefanmilutinovicrs/react-datakit/tree/main/examples/mui) has all of this in one app.
+
+Without CSS variables, leave out the bridge and set the inputs from `useTheme()`. Render this once inside your `ThemeProvider`:
+
+```tsx
+import GlobalStyles from '@mui/material/GlobalStyles';
+import { useTheme } from '@mui/material/styles';
+import { useEffect } from 'react';
+
+function DatakitTheme() {
+  const { palette, shape } = useTheme();
+  const { borderRadius } = shape;
+
+  useEffect(() => {
+    document.documentElement.dataset.dkTheme = palette.mode;
+  }, [palette.mode]);
+
+  return (
+    <GlobalStyles
+      styles={{
+        ':root': {
+          '--dk-background': palette.background.default,
+          '--dk-surface': palette.background.paper,
+          '--dk-text': palette.text.primary,
+          '--dk-text-muted': palette.text.secondary,
+          '--dk-muted': palette.action.hover,
+          '--dk-border': palette.divider,
+          '--dk-accent': palette.primary.main,
+          '--dk-on-accent': palette.primary.contrastText,
+          '--dk-radius': typeof borderRadius === 'number' ? `${borderRadius}px` : borderRadius,
+        },
+      }}
+    />
+  );
+}
+```
+
 ### Without the theme
 
 If you style everything yourself, for example with Tailwind, leave out `styles.css`. The [No styles](https://stefanmilutinovicrs.github.io/react-datakit/?path=/story/styling--no-styles) story shows what you start from: every component with its behavior and ARIA but no layout. Popups render in place without positioning, the calendar grid has no columns and the sparkline marks have no paint, so those are yours to add. Style the parts with `className` or `[data-dk-part]` and their state data attributes.

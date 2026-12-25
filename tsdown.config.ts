@@ -12,7 +12,7 @@ const common = {
 
 // CSS that maps a design system's variables to the theme's; each has its own "exports" key and
 // a line in .size-limit.json.
-const bridges = ['shadcn', 'radix'];
+const bridges = ['shadcn', 'radix', 'mui'];
 
 const schemaDir = resolve('src/filterbar/schema');
 
