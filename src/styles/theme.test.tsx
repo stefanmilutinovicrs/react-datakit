@@ -106,8 +106,8 @@ async function openMulti() {
   await expect.element(page.getByRole('listbox')).toBeVisible();
 }
 
-/** The sides of the day's focus ring that something paints over, read from a screenshot. */
-async function coveredSides(date: string): Promise<string[]> {
+/** Reads the painted color at viewport coordinates over the months, from a screenshot. */
+async function paintedMonths(): Promise<(x: number, y: number) => Rgb> {
   const months = part('daterangepicker-months');
   const base64 = await page.elementLocator(months).screenshot({ save: false });
   const image = new Image();
@@ -121,11 +121,21 @@ async function coveredSides(date: string): Promise<string[]> {
   context.drawImage(image, 0, 0);
 
   const origin = months.getBoundingClientRect();
-  const box = day(date).getBoundingClientRect();
   const scale = image.width / origin.width;
+  return (x, y) => {
+    const left = Math.floor((x - origin.left) * scale);
+    const top = Math.floor((y - origin.top) * scale);
+    const [r = 0, g = 0, b = 0] = context.getImageData(left, top, 1, 1).data;
+    return [r, g, b];
+  };
+}
+
+/** The sides of the day's red focus ring that something paints over. */
+async function coveredSides(date: string): Promise<string[]> {
+  const colorAtPoint = await paintedMonths();
+  const box = day(date).getBoundingClientRect();
   const isRing = (x: number, y: number) => {
-    const at = [(x - origin.left) * scale, (y - origin.top) * scale] as const;
-    const [r = 0, g = 0, b = 0] = context.getImageData(Math.floor(at[0]), Math.floor(at[1]), 1, 1).data;
+    const [r, g, b] = colorAtPoint(x, y);
     return r > 200 && g < 60 && b < 60;
   };
   // The 2px ring starts 2px from the day, so its middle is 3px away; the corners are rounded.
@@ -412,11 +422,26 @@ describe('theme', () => {
       it.each([
         ['start', '2026-03-10'],
         ['middle', '2026-03-17'],
+        ['last day before the end', '2026-03-24'],
         ['end', '2026-03-25'],
       ])('at the %s of a range', async (_, date) => {
         await renderRange();
         await focusDay(date);
         expect(await coveredSides(date)).toEqual([]);
+      });
+
+      it.each([
+        ['start', '2026-03-10'],
+        ['end', '2026-03-25'],
+      ])('and the %s of a range keeps its background', async (_, date) => {
+        await renderRange();
+        await focusDay(date);
+        const colorAtPoint = await paintedMonths();
+        const box = day(date).getBoundingClientRect();
+        for (const t of [0.25, 0.75]) {
+          const painted = colorAtPoint(box.left + box.width * t, box.top + box.height * 0.15);
+          expectColor(`rgb(${painted.join(' ')})`, getComputedStyle(day(date)).backgroundColor);
+        }
       });
 
       it('in a hover preview', async () => {
