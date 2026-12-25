@@ -1,5 +1,23 @@
 # react-datakit
 
+## 0.6.0
+
+### Minor Changes
+
+- [#39](https://github.com/stefanmilutinovicrs/react-datakit/pull/39) [`ebfeadf`](https://github.com/stefanmilutinovicrs/react-datakit/commit/ebfeadfd6031a48f076d3a8bb6fa0b15b280236b) Thanks [@stefanmilutinovicrs](https://github.com/stefanmilutinovicrs)! - New `react-datakit/bridges/mui.css`: import it with `react-datakit/styles.css` and the components use the colors and radius of your MUI theme (with `cssVariables` on), in light and dark.
+
+- [#38](https://github.com/stefanmilutinovicrs/react-datakit/pull/38) [`c03ed47`](https://github.com/stefanmilutinovicrs/react-datakit/commit/c03ed474ba7254d3c2a87776477246c42397f098) Thanks [@stefanmilutinovicrs](https://github.com/stefanmilutinovicrs)! - New `react-datakit/bridges/radix.css`: import it with `react-datakit/styles.css` and the components use the colors, radius and scaling of the nearest Radix Themes `<Theme>`, in light and dark.
+
+- [#35](https://github.com/stefanmilutinovicrs/react-datakit/pull/35) [`2ad6d35`](https://github.com/stefanmilutinovicrs/react-datakit/commit/2ad6d350243e3a5e60dcfc8dc6189d74b991d30e) Thanks [@stefanmilutinovicrs](https://github.com/stefanmilutinovicrs)! - New `react-datakit/bridges/shadcn.css`: import it with `react-datakit/styles.css` and the components use your shadcn/ui colors and radius, including `.dark`.
+
+### Patch Changes
+
+- [#37](https://github.com/stefanmilutinovicrs/react-datakit/pull/37) [`99c882d`](https://github.com/stefanmilutinovicrs/react-datakit/commit/99c882d8fa30df0abc7176552e56636a6a6ebf12) Thanks [@stefanmilutinovicrs](https://github.com/stefanmilutinovicrs)! - DateRangePicker: the focus ring of a day is no longer partly covered by the background of the days next to it and below it.
+
+- [#40](https://github.com/stefanmilutinovicrs/react-datakit/pull/40) [`cf5d666`](https://github.com/stefanmilutinovicrs/react-datakit/commit/cf5d6663da6f6fc26790c9e744f61d96b6d618ca) Thanks [@stefanmilutinovicrs](https://github.com/stefanmilutinovicrs)! - Escape inside a dialog now does one thing at a time in Combobox, MultiSelect, DateRangePicker and FilterBar: it closes the open popup, then clears the input, and only then reaches the dialog. This also works after a click on the padding of a popup. Radix dialogs, including shadcn/ui's, need the small `onEscapeKeyDown` handler from the README.
+  
+  `event.preventDefault()` skips a part's built-in handler only when it is called in the handler you pass to that part, not when the event was already prevented before it.
+
 ## 0.5.0
 
 ### Minor Changes
