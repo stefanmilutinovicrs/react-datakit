@@ -20,8 +20,10 @@ export function mergeProps<A extends object, B extends object>(ours: A, theirs: 
       const ourHandler = ourValue as Handler;
       const theirHandler = theirValue as Handler;
       result[key] = (event: unknown, ...rest: unknown[]) => {
+        // Radix dialogs prevent the Escape of an open popup before it gets here; only the user's handler can skip ours.
+        const alreadyPrevented = isDefaultPrevented(event);
         theirHandler(event, ...rest);
-        if (!isDefaultPrevented(event)) ourHandler(event, ...rest);
+        if (alreadyPrevented || !isDefaultPrevented(event)) ourHandler(event, ...rest);
       };
     } else if (key === 'className' && typeof ourValue === 'string' && typeof theirValue === 'string') {
       result[key] = `${ourValue} ${theirValue}`;

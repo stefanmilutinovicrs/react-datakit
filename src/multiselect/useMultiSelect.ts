@@ -178,7 +178,7 @@ export function useMultiSelect<TItem>(options: UseMultiSelectOptions<TItem>): Us
       }
     },
     selectOnTab: false,
-    clearOnEscape: (query) => query !== null,
+    clearOnEscape: Boolean,
     onLeave: () => {},
     onInputKeyDown: (event, query) => {
       const input = event.currentTarget;

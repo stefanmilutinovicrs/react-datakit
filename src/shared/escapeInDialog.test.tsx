@@ -15,11 +15,11 @@ const items: Item[] = ['Ana', 'Bojan'].map((id) => ({ id }));
 const itemProps = { items, itemToString: (item: Item | null) => item?.id ?? '', itemToKey: (item: Item) => item.id };
 const padded: CSSProperties = { padding: 20 };
 
-function OwnerSelect() {
+function OwnerSelect({ defaultValue, onKeyDown }: { defaultValue?: Item | undefined; onKeyDown?: () => void }) {
   return (
-    <Combobox {...itemProps}>
+    <Combobox {...itemProps} defaultValue={defaultValue}>
       <Combobox.Label>Owner</Combobox.Label>
-      <Combobox.Input />
+      <Combobox.Input onKeyDown={onKeyDown} />
       <Combobox.Popup>
         <Combobox.List>{(item: Item) => <Combobox.Option item={item}>{item.id}</Combobox.Option>}</Combobox.List>
       </Combobox.Popup>
@@ -66,7 +66,7 @@ function Bar({ comboboxEditor = false }: { comboboxEditor?: boolean }) {
     <FilterBar
       fields={fields}
       locale="en-US"
-      editors={comboboxEditor ? { text: OwnerSelect } : undefined}
+      editors={comboboxEditor ? { text: () => <OwnerSelect /> } : undefined}
       defaultValue={[
         { field: 'title', op: 'contains', value: 'bug' },
         { field: 'estimate', op: 'eq', value: 3 },
@@ -161,6 +161,34 @@ function DocumentDialog({ onClose, children }: DialogProps) {
   );
 }
 
+// Radix listens before any handler inside the page and stops only for a prevented event; `onEscapeKeyDown` is
+// the handler the README gives.
+function RadixDialog({ onClose, children }: DialogProps) {
+  useEffect(() => {
+    const onEscapeKeyDown = (event: KeyboardEvent) => {
+      const input = event.target as HTMLInputElement;
+      const clears = input.matches('[data-dk-part$="-input"]') && input.value !== '';
+      if (clears || document.querySelector('[data-dk-part][data-state="open"]')) event.preventDefault();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      onEscapeKeyDown(event);
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      onClose();
+    };
+    document.addEventListener('keydown', onKeyDown, { capture: true });
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, { capture: true });
+    };
+  }, [onClose]);
+  return (
+    <div role="dialog" aria-label="Outer" tabIndex={-1}>
+      {children}
+    </div>
+  );
+}
+
 function NativeDialog({ onClose, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -194,19 +222,75 @@ function renderInShadow(ui: ReactNode) {
 
 const roots = { 'the document': (ui: ReactNode) => render(ui), 'a shadow root': renderInShadow };
 
+async function closesPopupThenDialog(
+  { ui, opener, popup }: Popup,
+  Dialog: typeof ReactDialog,
+  renderIn = roots['the document'],
+) {
+  const onClose = vi.fn();
+  await renderIn(<Dialog onClose={onClose}>{ui}</Dialog>);
+  await userEvent.click(opener());
+  if (!popup().query()) await userEvent.keyboard('{ArrowDown}');
+  await expect.element(popup()).toBeVisible();
+
+  await userEvent.keyboard('{Escape}');
+  await expect.element(popup()).not.toBeInTheDocument();
+  expect(onClose).not.toHaveBeenCalled();
+
+  await userEvent.keyboard('{Escape}');
+  await expect.poll(() => onClose.mock.calls.length).toBe(1);
+}
+
+// Each has something to clear once its popup is closed.
+const clearable: Record<string, { ui: ReactNode; input: () => Locator; typed: string }> = {
+  'the value of a Combobox': { ui: <OwnerSelect defaultValue={items[0]} />, input: () => combobox('Owner'), typed: '' },
+  'the text of a MultiSelect': { ui: <Reviewers />, input: () => combobox('Reviewers'), typed: 'A' },
+  'the text of the FilterBar field picker': { ui: <Bar />, input: () => combobox('Add filter'), typed: 'T' },
+};
+
+async function clearsThenCloses(
+  { ui, input, typed }: (typeof clearable)[string],
+  Dialog: typeof ReactDialog,
+  renderIn = roots['the document'],
+) {
+  const onClose = vi.fn();
+  await renderIn(<Dialog onClose={onClose}>{ui}</Dialog>);
+  await userEvent.click(input());
+  await userEvent.keyboard(typed || '{ArrowDown}');
+  await expect.element(listbox()).toBeVisible();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(listbox()).not.toBeInTheDocument();
+  await expect.element(input()).not.toHaveValue('');
+
+  await userEvent.keyboard('{Escape}');
+  await expect.element(input()).toHaveValue('');
+  expect(onClose).not.toHaveBeenCalled();
+
+  await userEvent.keyboard('{Escape}');
+  await expect.poll(() => onClose.mock.calls.length).toBe(1);
+}
+
 describe.each(Object.entries(roots))('Escape in %s', (_root, renderIn) => {
   describe.each(Object.entries(dialogs))('inside %s', (_dialog, Dialog) => {
-    it.each(Object.entries(popups))('closes only the popup: %s', async (_name, { ui, opener, popup }) => {
+    it.each(Object.entries(popups))('closes only the popup: %s', (_name, popup) =>
+      closesPopupThenDialog(popup, Dialog, renderIn),
+    );
+
+    it.each(Object.entries(clearable))('clears %s before the dialog gets Escape', (_name, field) =>
+      clearsThenCloses(field, Dialog, renderIn),
+    );
+
+    it('reaches the dialog right away when the typed text is already erased', async () => {
       const onClose = vi.fn();
-      await renderIn(<Dialog onClose={onClose}>{ui}</Dialog>);
-      await userEvent.click(opener());
-      if (!popup().query()) await userEvent.keyboard('{ArrowDown}');
-      await expect.element(popup()).toBeVisible();
-
-      await userEvent.keyboard('{Escape}');
-      await expect.element(popup()).not.toBeInTheDocument();
+      await renderIn(
+        <Dialog onClose={onClose}>
+          <Reviewers />
+        </Dialog>,
+      );
+      await userEvent.click(combobox('Reviewers'));
+      await userEvent.keyboard('A{Backspace}{Escape}');
+      await expect.element(listbox()).not.toBeInTheDocument();
       expect(onClose).not.toHaveBeenCalled();
-
       await userEvent.keyboard('{Escape}');
       await expect.poll(() => onClose.mock.calls.length).toBe(1);
     });
@@ -268,4 +352,20 @@ it('closes only the popup when the dialog listens on the node React listens on',
   expect(onKeyDown).not.toHaveBeenCalled();
   await userEvent.keyboard('{Escape}');
   expect(onKeyDown).toHaveBeenCalledOnce();
+});
+
+describe('Escape in a Radix dialog with the handler from the README', () => {
+  it.each(Object.entries(popups))('closes only the popup: %s', (_name, popup) =>
+    closesPopupThenDialog(popup, RadixDialog),
+  );
+
+  it.each(Object.entries(clearable))('clears %s before the dialog gets Escape', (_name, field) =>
+    clearsThenCloses(field, RadixDialog),
+  );
+
+  it('closes the popup when the part has its own onKeyDown', () =>
+    closesPopupThenDialog(
+      { ui: <OwnerSelect onKeyDown={() => {}} />, opener: () => combobox('Owner'), popup: listbox },
+      RadixDialog,
+    ));
 });

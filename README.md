@@ -478,6 +478,22 @@ Older shadcn/ui projects (Tailwind v3) keep bare HSL components in the variables
 }
 ```
 
+#### Escape in a dialog
+
+shadcn/ui's `Dialog` is built on Radix, which handles Escape before the components can. Without this handler, Escape closes the dialog together with an open popup. With it, Escape first closes the popup, then clears the input if it has text, and then closes the dialog:
+
+```tsx
+<DialogContent
+  onEscapeKeyDown={(event) => {
+    const input = event.target as HTMLInputElement;
+    const clears = input.matches('[data-dk-part$="-input"]') && input.value !== '';
+    if (clears || document.querySelector('[data-dk-part][data-state="open"]')) event.preventDefault();
+  }}
+>
+```
+
+It works the same on Radix's own `Dialog.Content`. Dialogs that aren't built on Radix, such as MUI's and the native `<dialog>`, don't need it.
+
 ### Use with Radix Themes
 
 > Available from 0.6.0.
@@ -508,6 +524,7 @@ The order doesn't matter, and CSS outside a layer still wins over the theme and 
 | `--dk-radius`         | `--radius-2`                                                        |
 | `--dk-control-height` | `--space-6`                                                         |
 
+- In a Radix `Dialog`, Escape needs [a small handler](#escape-in-a-dialog) to close only an open popup.
 - The components follow the nearest `<Theme>`, also a nested one with another `appearance`, `accentColor` or `grayColor`, and a Radix component around them with its own `color`. Render them inside a `<Theme>`; outside one they keep the default theme.
 - A `<Theme>` is light unless its `appearance` or a `.dark` class around it says otherwise. The OS setting is ignored, as in Radix Themes.
 - In light, every accent except `indigo`, `iris`, `violet`, `purple` and `plum` uses `--accent-11` with white text, because its `--accent-9` has less contrast on white, or with the text on it, than WCAG AA asks for. In dark, the same accents, except `gray`, keep `--accent-9` with `--gray-1` text; the others and `gray` keep white text and are 2–9% lighter there. For Radix's exact accent, add:

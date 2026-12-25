@@ -67,7 +67,7 @@ export function useCombobox<TItem>(options: UseComboboxOptions<TItem>): UseCombo
     },
     selectOnTab: options.selectOnTab ?? false,
     clearOnEscape: (query) => {
-      if (query === null && selectedItem === null) return false;
+      if (!query && selectedItem === null) return false;
       setSelectedItem(null);
       return true;
     },

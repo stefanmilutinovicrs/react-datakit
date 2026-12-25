@@ -103,7 +103,7 @@ export interface ComboboxCoreBehavior<TItem> {
   allSelected: (items: readonly TItem[]) => boolean;
   activate: (row: ComboboxRow<TItem>, items: readonly TItem[]) => void;
   selectOnTab: boolean;
-  /** Escape on a closed popup. Returns true when it changed something. */
+  /** Escape on a closed popup. Returns true when there was something to clear; otherwise Escape goes on to a dialog around it. */
   clearOnEscape: (query: string | null) => boolean;
   onLeave: (query: string | null) => void;
   /** Runs before the core keyboard handling; return true to stop it. */
@@ -420,8 +420,8 @@ export function useComboboxCore<TItem>(
         if (isOpen) {
           consumeEvent(event);
           close();
-        } else if (behavior.clearOnEscape(query)) {
-          event.preventDefault();
+        } else {
+          if (behavior.clearOnEscape(query)) consumeEvent(event);
           setQuery(null);
         }
         break;
