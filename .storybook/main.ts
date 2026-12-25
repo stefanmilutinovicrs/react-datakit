@@ -11,6 +11,7 @@ const config: StorybookConfig & { title: string } = {
   title: 'react-datakit: accessible React combobox, multi-select and date range picker',
   staticDirs: ['./public'],
   viteFinal: (vite) => mergeConfig(vite, { resolve: packageResolve }),
+  storySorts: [{ order: ['Demo', 'Introduction', 'Components'] }],
 };
 
 export default config;
