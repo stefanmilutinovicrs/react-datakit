@@ -15,12 +15,10 @@
     --_dk-color-scheme: dark;
   }
 
-  /* On every Theme, and on Radix components with their own color: a var() resolves where it is
-     declared, so a nested one would inherit the outer colors otherwise. Not on .light and .dark
-     alone, where Radix has no accent.
-     Most accents have too little contrast in these components at step 9, so in light they use
-     step 11 with white text, and in dark they keep step 9 with dark text. The mixes are the
-     smallest that pass WCAG AA: 3:1 for the ring, also on the hover color, and 4.5:1 for text. */
+  /* On every element that sets a color: a var() resolves where it is declared, so a nested Theme
+     would inherit the outer colors otherwise. Most accents have too little contrast at step 9: in
+     light they use step 11 with white text, in dark step 9 with dark text. The mixes are the
+     smallest that pass WCAG AA. */
   :where(.radix-themes, [data-accent-color]:not([data-accent-color=''])) {
     --dk-background: var(--color-background);
     --dk-surface: var(--color-panel-solid);
@@ -37,8 +35,8 @@
     --dk-control-height: var(--space-6);
   }
 
-  /* Step 9 of these is dark enough for light mode and for Radix's white text. In dark, four of
-     them need a slightly lighter step 9 to reach 3:1 on the hover color, and so does gray. */
+  /* Step 9 of these takes white text. In dark it has to be a little lighter for 3:1 on the hover
+     color and the range band; step 10 is too light for the text. */
   :where(
     [data-accent-color='indigo'],
     [data-accent-color='iris'],
@@ -47,18 +45,35 @@
     [data-accent-color='plum'],
     [data-accent-color='gray']
   ) {
-    --dk-accent: color-mix(in oklab, var(--accent-9), var(--gray-12) var(--_dk-light, 0%) var(--_dk-dark, 7%));
+    --_dk-mix: 7%;
+    --dk-accent: color-mix(
+      in oklab,
+      var(--accent-9),
+      var(--gray-12) var(--_dk-light, 0%) var(--_dk-dark, var(--_dk-mix))
+    );
     --dk-on-accent: var(--accent-contrast);
   }
 
+  :where([data-accent-color='iris'], [data-accent-color='violet']) {
+    --_dk-mix: 9%;
+  }
+
   :where([data-accent-color='plum']) {
-    --dk-accent: var(--accent-9);
+    --_dk-mix: 2%;
   }
 
   :where([data-accent-color='gray']) {
     --dk-accent: var(--_dk-light, var(--accent-11))
       var(--_dk-dark, color-mix(in oklab, var(--accent-9), var(--gray-12) 7%));
     --dk-ring: color-mix(in oklab, var(--focus-8), var(--gray-12) var(--_dk-light, 29%) var(--_dk-dark, 14%));
+  }
+
+  /* Lighter on wide-gamut (P3) screens than in sRGB. */
+  :where([data-accent-color='orange'], [data-accent-color='yellow']) {
+    --dk-accent: var(--_dk-light, color-mix(in oklab, var(--accent-11), var(--gray-12) 3%))
+      var(--_dk-dark, var(--accent-9));
+    --dk-accent-text: color-mix(in oklab, var(--accent-11), var(--gray-12) var(--_dk-light, 12%) var(--_dk-dark, 0%));
+    --dk-ring: color-mix(in oklab, var(--focus-8), var(--gray-12) var(--_dk-light, 26%) var(--_dk-dark, 14%));
   }
 
   /* The same block as in theme.css, which already resolves the outputs on :root and :host. */

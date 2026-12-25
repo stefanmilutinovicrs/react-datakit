@@ -503,14 +503,14 @@ The order doesn't matter, and CSS outside a layer still wins over the theme and 
 | `--dk-accent`         | `--accent-9`, or `--accent-11` for most accents in light, see below |
 | `--dk-on-accent`      | `--accent-contrast`, white or `--gray-1`, see below                 |
 | `--dk-accent-subtle`  | `--accent-a3`                                                       |
-| `--dk-accent-text`    | `--accent-11`, mixed with 10% `--gray-12` in light                  |
-| `--dk-ring`           | `--focus-8`, mixed with `--gray-12`: 25% in light and 14% in dark   |
+| `--dk-accent-text`    | `--accent-11`, mixed with 10–12% `--gray-12` in light               |
+| `--dk-ring`           | `--focus-8`, mixed with `--gray-12`: 25–29% in light, 14% in dark   |
 | `--dk-radius`         | `--radius-2`                                                        |
 | `--dk-control-height` | `--space-6`                                                         |
 
 - The components follow the nearest `<Theme>`, also a nested one with another `appearance`, `accentColor` or `grayColor`, and a Radix component around them with its own `color`. Render them inside a `<Theme>`; outside one they keep the default theme.
 - A `<Theme>` is light unless its `appearance` or a `.dark` class around it says otherwise. The OS setting is ignored, as in Radix Themes.
-- In light, every accent except `indigo`, `iris`, `violet`, `purple` and `plum` uses `--accent-11` with white text, because its `--accent-9` has less contrast on white, or with the text on it, than WCAG AA asks for. In dark, the same accents, except `gray`, keep `--accent-9` with `--gray-1` text; `indigo`, `iris`, `violet`, `purple` and `gray` are 7% lighter there. For Radix's exact accent, add:
+- In light, every accent except `indigo`, `iris`, `violet`, `purple` and `plum` uses `--accent-11` with white text, because its `--accent-9` has less contrast on white, or with the text on it, than WCAG AA asks for. In dark, the same accents, except `gray`, keep `--accent-9` with `--gray-1` text; the others and `gray` keep white text and are 2–9% lighter there. For Radix's exact accent, add:
 
   ```css
   [data-accent-color] {

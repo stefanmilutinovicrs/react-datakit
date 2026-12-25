@@ -54,7 +54,7 @@ function outputFailures(theme: Element): string[] {
     'subtle on the page': layered(page, color('accent-subtle')),
   };
   const checks: [output: string, backgrounds: Record<string, string>, minimum: number][] = [
-    ['accent', fills, 3],
+    ['accent', { ...fills, 'the range band': subtle['subtle on the surface'] }, 3],
     ['ring', fills, 3],
     ['text-muted', fills, 4.5],
     ['accent-text', subtle, 4.5],

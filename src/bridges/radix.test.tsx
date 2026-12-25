@@ -26,7 +26,7 @@ const dark = { ...shared, 'accent-text': mixed('accent-11', 0), ring: mixed('foc
 
 // How the accent and the text on it resolve in each group of accents.
 const step9 = { accent: mixed('accent-9', 0), 'on-accent': 'var(--accent-contrast)' };
-const plum = { ...step9, accent: 'var(--accent-9)' };
+const exact = { ...step9, accent: 'var(--accent-9)' };
 const step9Lighter = { accent: mixed('accent-9', 7), 'on-accent': 'var(--accent-contrast)' };
 const step9DarkText = { accent: 'var(--accent-9)', 'on-accent': 'var(--gray-1)' };
 const step11 = { accent: 'var(--accent-11)', 'on-accent': 'white' };
@@ -99,8 +99,13 @@ describe('Radix Themes bridge', () => {
 
     it.each([
       ['purple', step9, step9Lighter],
-      ['plum', plum, plum],
-      ['orange', step11, step9DarkText],
+      ['plum', step9, { ...step9, accent: mixed('accent-9', 2) }],
+      ['violet', step9, { ...step9Lighter, accent: mixed('accent-9', 9) }],
+      [
+        'orange',
+        { ...step11, accent: mixed('accent-11', 3), 'accent-text': mixed('accent-11', 12), ring: mixed('focus-8', 26) },
+        step9DarkText,
+      ],
       ['amber', step11, step9DarkText],
     ])('a nested Theme with the %s accent', async (accent, inLight, inDark) => {
       await render(
@@ -177,7 +182,7 @@ describe('Radix Themes bridge', () => {
     it('app CSS without a layer wins over the bridge, as the README shows', async () => {
       addCss('[data-accent-color] { --dk-accent: var(--accent-9); --dk-on-accent: var(--accent-contrast); }');
       await render(<RadixTheme data-testid="theme" accentColor="amber" />);
-      expectMapped(theme(), { ...light, ...plum });
+      expectMapped(theme(), { ...light, ...exact });
     });
   });
 
