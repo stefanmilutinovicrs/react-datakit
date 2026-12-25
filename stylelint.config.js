@@ -18,6 +18,10 @@ export default {
       rules: { 'local/where-only': [true, { layers: ['datakit'] }] },
     },
     {
+      files: ['src/bridges/*.css'],
+      rules: { 'local/where-only': [true, { layers: ['datakit-bridge'] }] },
+    },
+    {
       // Storybook's own pages are built by Storybook, not by an app.
       files: ['.storybook/**/*.css'],
       rules: { 'function-disallowed-list': null },

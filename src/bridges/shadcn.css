@@ -1,0 +1,67 @@
+/* shadcn/ui bridge; see https://github.com/stefanmilutinovicrs/react-datakit#use-with-shadcnui */
+@layer datakit, datakit-bridge;
+
+@layer datakit-bridge {
+  /* Light unless .dark says otherwise: shadcn doesn't follow the OS by itself. */
+  :where(:root, :host) {
+    --_dk-light: initial;
+    --_dk-dark: ;
+    --_dk-color-scheme: light;
+  }
+
+  :where(.dark) {
+    --_dk-light: ;
+    --_dk-dark: initial;
+    --_dk-color-scheme: dark;
+  }
+
+  /* On .dark too: a var() resolves where it is declared, so a nested .dark would inherit the
+     light colors otherwise. */
+  :where(:root, :host, .dark) {
+    --dk-background: var(--background);
+    --dk-surface: var(--popover);
+    --dk-text: var(--popover-foreground);
+    --dk-text-muted: var(--muted-foreground);
+    --dk-muted: var(--accent);
+    --dk-border: var(--border);
+    --dk-accent: var(--primary);
+    --dk-on-accent: var(--primary-foreground);
+    --dk-ring: var(--ring);
+    --dk-radius: calc(var(--radius) - 2px);
+  }
+
+  /* The same block as in theme.css, which already resolves the outputs on :root and :host. */
+  :where(.dark) {
+    --_dk-accent: var(
+      --dk-accent,
+      var(--_dk-light, var(--_dk-accent-light, #4f46e5)) var(--_dk-dark, var(--_dk-accent-dark, #6061ef))
+    );
+    --_dk-surface: var(--dk-surface, var(--_dk-light, #ffffff) var(--_dk-dark, #18181b));
+    --_dk-muted: var(--dk-muted, var(--_dk-light, #f4f4f5) var(--_dk-dark, #27272a));
+    --_dk-border: var(--dk-border, var(--_dk-light, #e4e4e7) var(--_dk-dark, #2e2e33));
+    --_dk-text: var(--dk-text, var(--_dk-light, #18181b) var(--_dk-dark, #fafafa));
+    --_dk-text-muted: var(--dk-text-muted, var(--_dk-light, #6f6f78) var(--_dk-dark, #a1a1aa));
+    --_dk-background: var(--dk-background, var(--_dk-light, #ffffff) var(--_dk-dark, #09090b));
+    --_dk-ring: var(--dk-ring, var(--_dk-accent));
+    --_dk-shadow: var(--dk-shadow, var(--_dk-light, rgb(0 0 0 / 0.08)) var(--_dk-dark, rgb(0 0 0 / 0.5)));
+    --_dk-accent-subtle: var(--dk-accent-subtle, color-mix(in srgb, var(--_dk-accent) 12%, var(--_dk-surface)));
+    --_dk-accent-text: var(
+      --dk-accent-text,
+      var(--_dk-light, color-mix(in srgb, var(--_dk-accent) 80%, var(--_dk-text)))
+        var(--_dk-dark, color-mix(in srgb, var(--_dk-accent) 55%, #fff))
+    );
+    --dk-color-accent: var(--_dk-accent);
+    --dk-color-on-accent: var(--dk-on-accent);
+    --dk-color-accent-subtle: var(--_dk-accent-subtle);
+    --dk-color-accent-text: var(--_dk-accent-text);
+    --dk-color-surface: var(--_dk-surface);
+    --dk-color-muted: var(--_dk-muted);
+    --dk-color-border: var(--_dk-border);
+    --dk-color-text: var(--_dk-text);
+    --dk-color-text-muted: var(--_dk-text-muted);
+    --dk-color-background: var(--_dk-background);
+    --dk-color-ring: var(--_dk-ring);
+    --dk-color-shadow: var(--_dk-shadow);
+    --dk-scheme: var(--_dk-light, light) var(--_dk-dark, dark);
+  }
+}

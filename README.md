@@ -421,6 +421,61 @@ A size set explicitly, such as `--dk-control-height` or `--dk-daterangepicker-da
   @layer datakit, theme, base, components, utilities;
   ```
 
+### Use with shadcn/ui
+
+`react-datakit/bridges/shadcn.css` gives the components your shadcn/ui colors and radius, in light and dark. Import it with the theme in your main CSS file, after Tailwind, and declare the layer order first:
+
+```css
+@layer theme, base, datakit, datakit-bridge, components, utilities;
+@import 'tailwindcss';
+@import 'react-datakit/styles.css';
+@import 'react-datakit/bridges/shadcn.css';
+```
+
+The two files work in either order. CSS outside a layer still wins over both, and so do Tailwind utilities in `className`.
+
+| Input             | shadcn variable             |
+| ----------------- | --------------------------- |
+| `--dk-background` | `--background`              |
+| `--dk-surface`    | `--popover`                 |
+| `--dk-text`       | `--popover-foreground`      |
+| `--dk-text-muted` | `--muted-foreground`        |
+| `--dk-muted`      | `--accent`                  |
+| `--dk-border`     | `--border`                  |
+| `--dk-accent`     | `--primary`                 |
+| `--dk-on-accent`  | `--primary-foreground`      |
+| `--dk-ring`       | `--ring`                    |
+| `--dk-radius`     | `calc(var(--radius) - 2px)` |
+
+- The page is light, and `.dark` on `<html>` or on any element inside it switches to dark. The OS setting is ignored, as in shadcn/ui.
+- The variables are read on `:root` and `.dark`. If you change one on another element, set the input from the table there instead, for example `--dk-accent`.
+- Two of shadcn's default light colors have less contrast than WCAG AA asks for in these components: `--ring` on white is 2.6:1 instead of 3:1, and `--muted-foreground` on `--accent`, the operator of a FilterBar chip while it is hovered or open, is 4.3:1 instead of 4.5:1. The bridge keeps them as they are. To pass AA, add:
+
+  ```css
+  :root,
+  .dark {
+    --dk-ring: var(--primary);
+    --dk-text-muted: color-mix(in oklab, var(--muted-foreground) 90%, var(--foreground));
+  }
+  ```
+
+Older shadcn/ui projects (Tailwind v3) keep bare HSL components in the variables, such as `--primary: 222.2 47.4% 11.2%`, which aren't colors on their own. Keep the bridge for the radius and `.dark`, and wrap the colors yourself, outside any layer:
+
+```css
+:root,
+.dark {
+  --dk-background: hsl(var(--background));
+  --dk-surface: hsl(var(--popover));
+  --dk-text: hsl(var(--popover-foreground));
+  --dk-text-muted: hsl(var(--muted-foreground));
+  --dk-muted: hsl(var(--accent));
+  --dk-border: hsl(var(--border));
+  --dk-accent: hsl(var(--primary));
+  --dk-on-accent: hsl(var(--primary-foreground));
+  --dk-ring: hsl(var(--ring));
+}
+```
+
 ### Without the theme
 
 If you style everything yourself, for example with Tailwind, leave out `styles.css`. The [No styles](https://stefanmilutinovicrs.github.io/react-datakit/?path=/story/styling--no-styles) story shows what you start from: every component with its behavior and ARIA but no layout. Popups render in place without positioning, the calendar grid has no columns and the sparkline marks have no paint, so those are yours to add. Style the parts with `className` or `[data-dk-part]` and their state data attributes.

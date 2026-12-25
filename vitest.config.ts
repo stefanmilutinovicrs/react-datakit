@@ -12,7 +12,7 @@ const browsers = ['chromium', 'firefox', 'webkit'] as const;
 
 const emulateMedia = defineBrowserCommand<[EmulatedMedia]>(({ page }, media) => page.emulateMedia(media));
 
-const contrastTests = 'src/styles/contrast.test.tsx';
+const contrastTests = 'src/**/*contrast.test.tsx';
 
 export default defineConfig({
   plugins: [react()],
@@ -26,11 +26,14 @@ export default defineConfig({
           include: [
             'eslint-rules/**/*.test.js',
             'stylelint-rules/**/*.test.js',
+            'src/bridges/bridges.test.ts',
             'src/filterbar/schema/**/*.test.ts',
             'src/shared/plainSpaces.test.ts',
             'src/sparkline/geometry.test.ts',
           ],
           environment: 'node',
+          // Otherwise Vitest empties CSS files, also with ?raw, and the bridge test reads them.
+          css: true,
         },
       },
       ...browsers.map((browser, index) => ({
