@@ -423,6 +423,8 @@ A size set explicitly, such as `--dk-control-height` or `--dk-daterangepicker-da
 
 ### Use with shadcn/ui
 
+> Available from 0.6.0.
+
 `react-datakit/bridges/shadcn.css` gives the components your shadcn/ui colors and radius, in light and dark. Import it with the theme in your main CSS file, after Tailwind, and declare the layer order first:
 
 ```css
