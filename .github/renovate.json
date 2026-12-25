@@ -28,12 +28,12 @@
       "automerge": true
     },
     {
-      "matchFileNames": ["examples/issue-tracker/package.json"],
-      "groupName": "Issue tracker example",
-      "description": "The example installs from its own lockfile on StackBlitz; bump moves react-datakit to each release."
+      "matchFileNames": ["examples/*/package.json"],
+      "groupName": "Examples",
+      "description": "The examples install from their own lockfiles on StackBlitz; bump moves react-datakit to each release."
     },
     {
-      "matchFileNames": ["examples/issue-tracker/package.json"],
+      "matchFileNames": ["examples/*/package.json"],
       "matchUpdateTypes": ["minor", "patch"],
       "automerge": true
     },
