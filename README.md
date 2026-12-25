@@ -436,28 +436,28 @@ A size set explicitly, such as `--dk-control-height` or `--dk-daterangepicker-da
 
 The two files work in either order. CSS outside a layer still wins over both, and so do Tailwind utilities in `className`.
 
-| Input             | shadcn variable             |
-| ----------------- | --------------------------- |
-| `--dk-background` | `--background`              |
-| `--dk-surface`    | `--popover`                 |
-| `--dk-text`       | `--popover-foreground`      |
-| `--dk-text-muted` | `--muted-foreground`        |
-| `--dk-muted`      | `--accent`                  |
-| `--dk-border`     | `--border`                  |
-| `--dk-accent`     | `--primary`                 |
-| `--dk-on-accent`  | `--primary-foreground`      |
-| `--dk-ring`       | `--ring`                    |
-| `--dk-radius`     | `calc(var(--radius) - 2px)` |
+| Input             | shadcn variable                                            |
+| ----------------- | ---------------------------------------------------------- |
+| `--dk-background` | `--background`                                             |
+| `--dk-surface`    | `--popover`                                                |
+| `--dk-text`       | `--popover-foreground`                                     |
+| `--dk-text-muted` | `--muted-foreground`, mixed with 3% `--popover-foreground` |
+| `--dk-muted`      | `--accent`                                                 |
+| `--dk-border`     | `--border`                                                 |
+| `--dk-accent`     | `--primary`                                                |
+| `--dk-on-accent`  | `--primary-foreground`                                     |
+| `--dk-ring`       | `--ring`, mixed with 11% `--popover-foreground`            |
+| `--dk-radius`     | `calc(var(--radius) - 2px)`                                |
 
 - The page is light, and `.dark` on `<html>` or on any element inside it switches to dark. The OS setting is ignored, as in shadcn/ui.
 - The variables are read on `:root` and `.dark`. If you change one on another element, set the input from the table there instead, for example `--dk-accent`.
-- Two of shadcn's default light colors have less contrast than WCAG AA asks for in these components: `--ring` on white is 2.6:1 instead of 3:1, and `--muted-foreground` on `--accent`, the operator of a FilterBar chip while it is hovered or open, is 4.3:1 instead of 4.5:1. The bridge keeps them as they are. To pass AA, add:
+- `--ring` and `--muted-foreground` are shifted slightly toward `--popover-foreground`, because shadcn's default light values have less contrast in these components than WCAG AA asks for. For shadcn's exact values, add:
 
   ```css
   :root,
   .dark {
-    --dk-ring: var(--primary);
-    --dk-text-muted: color-mix(in oklab, var(--muted-foreground) 90%, var(--foreground));
+    --dk-ring: var(--ring);
+    --dk-text-muted: var(--muted-foreground);
   }
   ```
 
@@ -469,12 +469,12 @@ Older shadcn/ui projects (Tailwind v3) keep bare HSL components in the variables
   --dk-background: hsl(var(--background));
   --dk-surface: hsl(var(--popover));
   --dk-text: hsl(var(--popover-foreground));
-  --dk-text-muted: hsl(var(--muted-foreground));
+  --dk-text-muted: color-mix(in oklab, hsl(var(--muted-foreground)), hsl(var(--popover-foreground)) 3%);
   --dk-muted: hsl(var(--accent));
   --dk-border: hsl(var(--border));
   --dk-accent: hsl(var(--primary));
   --dk-on-accent: hsl(var(--primary-foreground));
-  --dk-ring: hsl(var(--ring));
+  --dk-ring: color-mix(in oklab, hsl(var(--ring)), hsl(var(--popover-foreground)) 11%);
 }
 ```
 

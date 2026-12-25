@@ -16,17 +16,19 @@
   }
 
   /* On .dark too: a var() resolves where it is declared, so a nested .dark would inherit the
-     light colors otherwise. */
+     light colors otherwise.
+     The mixes are the smallest that pass WCAG AA with shadcn's default light colors: 3:1 for
+     --ring and 4.5:1 for --muted-foreground, both also on --accent, the hover color. */
   :where(:root, :host, .dark) {
     --dk-background: var(--background);
     --dk-surface: var(--popover);
     --dk-text: var(--popover-foreground);
-    --dk-text-muted: var(--muted-foreground);
+    --dk-text-muted: color-mix(in oklab, var(--muted-foreground), var(--popover-foreground) 3%);
     --dk-muted: var(--accent);
     --dk-border: var(--border);
     --dk-accent: var(--primary);
     --dk-on-accent: var(--primary-foreground);
-    --dk-ring: var(--ring);
+    --dk-ring: color-mix(in oklab, var(--ring), var(--popover-foreground) 11%);
     --dk-radius: calc(var(--radius) - 2px);
   }
 

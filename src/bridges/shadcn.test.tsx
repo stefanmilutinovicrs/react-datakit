@@ -4,23 +4,26 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { MultiSelect } from '../multiselect';
 import themeCss from '../styles/theme.css?inline';
-import { toHex } from '../test/color';
+import { toHex, toRgb } from '../test/color';
 import { emulateMedia } from '../test/media';
 import { ShadowRoot } from '../test/ShadowRoot';
 import shadcnCss from './fixtures/shadcn.css?inline';
 import bridgeCss from './shadcn.css?inline';
 
-// Each output and the shadcn variable it has to resolve to.
+const ring = 'color-mix(in oklab, var(--ring), var(--popover-foreground) 11%)';
+const textMuted = 'color-mix(in oklab, var(--muted-foreground), var(--popover-foreground) 3%)';
+
+// Each output and the value it has to resolve to.
 const mapping = {
-  background: '--background',
-  surface: '--popover',
-  text: '--popover-foreground',
-  'text-muted': '--muted-foreground',
-  muted: '--accent',
-  border: '--border',
-  accent: '--primary',
-  'on-accent': '--primary-foreground',
-  ring: '--ring',
+  background: 'var(--background)',
+  surface: 'var(--popover)',
+  text: 'var(--popover-foreground)',
+  'text-muted': textMuted,
+  muted: 'var(--accent)',
+  border: 'var(--border)',
+  accent: 'var(--primary)',
+  'on-accent': 'var(--primary-foreground)',
+  ring,
 };
 
 const sheets: HTMLStyleElement[] = [];
@@ -45,9 +48,9 @@ function resolve(parent: Element | ShadowRoot, value: string): string {
 }
 
 function expectMapped(element: Element | ShadowRoot) {
-  for (const [output, variable] of Object.entries(mapping)) {
-    const expected = resolve(element, `var(${variable})`);
-    expect(expected, variable).not.toBe('rgba(0, 0, 0, 0)');
+  for (const [output, value] of Object.entries(mapping)) {
+    const expected = resolve(element, value);
+    expect(expected, value).not.toBe('rgba(0, 0, 0, 0)');
     expect(resolve(element, `var(--dk-color-${output})`), output).toBe(expected);
   }
 }
@@ -146,6 +149,23 @@ describe('shadcn bridge', () => {
         toHex(resolve(document.body, `color-mix(in srgb, ${accent} 12%, ${surface})`));
       expect(toHex(styleOf('light-chip').backgroundColor)).toBe(subtle('#be185d', '#ffffff'));
       expect(toHex(styleOf('dark-field-chip').backgroundColor)).toBe(subtle('#f9a8d4', 'oklch(0.205 0 0)'));
+    });
+
+    it('shifts a custom --ring and --muted-foreground only slightly, and the README lines restore them', () => {
+      const custom = { ring: '#3b82f6', 'text-muted': '#7c5e4a' };
+      addCss(`:root { --ring: ${custom.ring}; --muted-foreground: ${custom['text-muted']}; }`);
+      const root = document.documentElement;
+      for (const [output, color] of Object.entries(custom)) {
+        const shifted = toRgb(resolve(root, `var(--dk-color-${output})`));
+        const distance = Math.max(...toRgb(color).map((channel, i) => Math.abs(channel - (shifted[i] ?? 0))));
+        expect(distance, output).toBeGreaterThan(0);
+        // An eighth of the channel's range: the 11% mix can't move a color further than about that.
+        expect(distance, output).toBeLessThanOrEqual(32);
+      }
+      addCss(':root, .dark { --dk-ring: var(--ring); --dk-text-muted: var(--muted-foreground); }');
+      for (const [output, color] of Object.entries(custom)) {
+        expect(resolve(root, `var(--dk-color-${output})`), output).toBe(resolve(root, color));
+      }
     });
 
     it('app CSS without a layer wins over the bridge', async () => {
