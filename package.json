@@ -129,6 +129,10 @@
       "types": "./dist/bridges/radix.css.d.cts",
       "default": "./dist/bridges/radix.css"
     },
+    "./bridges/mui.css": {
+      "types": "./dist/bridges/mui.css.d.cts",
+      "default": "./dist/bridges/mui.css"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -148,6 +152,7 @@
     "test:visual:update": "node scripts/visual.ts --update",
     "test:next": "npm --prefix test/next-app test",
     "check:examples": "node scripts/checkExamples.ts",
+    "test:examples": "playwright test -c test/examples",
     "lint": "eslint . --max-warnings 0 && stylelint \"**/*.css\" --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

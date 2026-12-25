@@ -85,5 +85,11 @@
     "path": "dist/bridges/radix.css",
     "rolldown": false,
     "limit": "1.25 kB"
+  },
+  {
+    "name": "react-datakit/bridges/mui.css",
+    "path": "dist/bridges/mui.css",
+    "rolldown": false,
+    "limit": "1 kB"
   }
 ]
