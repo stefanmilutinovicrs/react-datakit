@@ -1,27 +1,36 @@
 export type Rgb = readonly [number, number, number];
 
-/** Resolves a color as computed styles report it, `color(srgb …)` included, to 8-bit sRGB. */
-export function toRgb(color: string): Rgb {
+/** The pixel left by painting `colors` in order, the first at the bottom. */
+function paint(...colors: string[]): [Rgb, alpha: number] {
   const canvas = document.createElement('canvas');
   canvas.width = 1;
   canvas.height = 1;
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) throw new Error('No 2D canvas context.');
-  context.fillStyle = color;
-  context.fillRect(0, 0, 1, 1);
-  const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data;
-  return [r, g, b];
+  for (const color of colors) {
+    context.fillStyle = color;
+    context.fillRect(0, 0, 1, 1);
+  }
+  const [r = 0, g = 0, b = 0, alpha = 0] = context.getImageData(0, 0, 1, 1).data;
+  return [[r, g, b], alpha];
+}
+
+/** Resolves a color as computed styles report it, `color(srgb …)` included, to 8-bit sRGB. */
+export function toRgb(color: string): Rgb {
+  return paint(color)[0];
 }
 
 export function isTransparent(color: string): boolean {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1;
-  canvas.height = 1;
-  const context = canvas.getContext('2d', { willReadFrequently: true });
-  if (!context) throw new Error('No 2D canvas context.');
-  context.fillStyle = color;
-  context.fillRect(0, 0, 1, 1);
-  return context.getImageData(0, 0, 1, 1).data[3] === 0;
+  return paint(color)[1] === 0;
+}
+
+export function isOpaque(color: string): boolean {
+  return paint(color)[1] === 255;
+}
+
+/** The opaque color seen where `colors` are layered in order, the first (opaque) at the bottom. */
+export function layered(...colors: string[]): string {
+  return `rgb(${paint(...colors)[0].join(' ')})`;
 }
 
 export function toHex(color: string): string {

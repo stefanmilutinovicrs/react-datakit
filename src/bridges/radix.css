@@ -1,0 +1,98 @@
+/* Radix Themes bridge; see https://github.com/stefanmilutinovicrs/react-datakit#use-with-radix-themes */
+@layer datakit, datakit-bridge;
+
+@layer datakit-bridge {
+  /* A Theme is light unless a dark class says otherwise: Radix Themes doesn't follow the OS by itself. */
+  :where(.radix-themes, .light, .light-theme) {
+    --_dk-light: initial;
+    --_dk-dark: ;
+    --_dk-color-scheme: light;
+  }
+
+  :where(.dark, .dark-theme, :is(.dark, .dark-theme) .radix-themes:not(.light, .light-theme)) {
+    --_dk-light: ;
+    --_dk-dark: initial;
+    --_dk-color-scheme: dark;
+  }
+
+  /* On every Theme, and on Radix components with their own color: a var() resolves where it is
+     declared, so a nested one would inherit the outer colors otherwise. Not on .light and .dark
+     alone, where Radix has no accent.
+     Most accents have too little contrast in these components at step 9, so in light they use
+     step 11 with white text, and in dark they keep step 9 with dark text. The mixes are the
+     smallest that pass WCAG AA: 3:1 for the ring, also on the hover color, and 4.5:1 for text. */
+  :where(.radix-themes, [data-accent-color]:not([data-accent-color=''])) {
+    --dk-background: var(--color-background);
+    --dk-surface: var(--color-panel-solid);
+    --dk-text: var(--gray-12);
+    --dk-text-muted: var(--gray-11);
+    --dk-muted: var(--gray-a3);
+    --dk-border: var(--gray-a6);
+    --dk-accent: var(--_dk-light, var(--accent-11)) var(--_dk-dark, var(--accent-9));
+    --dk-on-accent: var(--_dk-light, #fff) var(--_dk-dark, var(--gray-1));
+    --dk-accent-subtle: var(--accent-a3);
+    --dk-accent-text: color-mix(in oklab, var(--accent-11), var(--gray-12) var(--_dk-light, 10%) var(--_dk-dark, 0%));
+    --dk-ring: color-mix(in oklab, var(--focus-8), var(--gray-12) var(--_dk-light, 25%) var(--_dk-dark, 14%));
+    --dk-radius: var(--radius-2);
+    --dk-control-height: var(--space-6);
+  }
+
+  /* Step 9 of these is dark enough for light mode and for Radix's white text. In dark, four of
+     them need a slightly lighter step 9 to reach 3:1 on the hover color, and so does gray. */
+  :where(
+    [data-accent-color='indigo'],
+    [data-accent-color='iris'],
+    [data-accent-color='violet'],
+    [data-accent-color='purple'],
+    [data-accent-color='plum'],
+    [data-accent-color='gray']
+  ) {
+    --dk-accent: color-mix(in oklab, var(--accent-9), var(--gray-12) var(--_dk-light, 0%) var(--_dk-dark, 7%));
+    --dk-on-accent: var(--accent-contrast);
+  }
+
+  :where([data-accent-color='plum']) {
+    --dk-accent: var(--accent-9);
+  }
+
+  :where([data-accent-color='gray']) {
+    --dk-accent: var(--_dk-light, var(--accent-11))
+      var(--_dk-dark, color-mix(in oklab, var(--accent-9), var(--gray-12) 7%));
+    --dk-ring: color-mix(in oklab, var(--focus-8), var(--gray-12) var(--_dk-light, 29%) var(--_dk-dark, 14%));
+  }
+
+  /* The same block as in theme.css, which already resolves the outputs on :root and :host. */
+  :where(.radix-themes, .light, .light-theme, .dark, .dark-theme, [data-accent-color]) {
+    --_dk-accent: var(
+      --dk-accent,
+      var(--_dk-light, var(--_dk-accent-light, #4f46e5)) var(--_dk-dark, var(--_dk-accent-dark, #6061ef))
+    );
+    --_dk-surface: var(--dk-surface, var(--_dk-light, #ffffff) var(--_dk-dark, #18181b));
+    --_dk-muted: var(--dk-muted, var(--_dk-light, #f4f4f5) var(--_dk-dark, #27272a));
+    --_dk-border: var(--dk-border, var(--_dk-light, #e4e4e7) var(--_dk-dark, #2e2e33));
+    --_dk-text: var(--dk-text, var(--_dk-light, #18181b) var(--_dk-dark, #fafafa));
+    --_dk-text-muted: var(--dk-text-muted, var(--_dk-light, #6f6f78) var(--_dk-dark, #a1a1aa));
+    --_dk-background: var(--dk-background, var(--_dk-light, #ffffff) var(--_dk-dark, #09090b));
+    --_dk-ring: var(--dk-ring, var(--_dk-accent));
+    --_dk-shadow: var(--dk-shadow, var(--_dk-light, rgb(0 0 0 / 0.08)) var(--_dk-dark, rgb(0 0 0 / 0.5)));
+    --_dk-accent-subtle: var(--dk-accent-subtle, color-mix(in srgb, var(--_dk-accent) 12%, var(--_dk-surface)));
+    --_dk-accent-text: var(
+      --dk-accent-text,
+      var(--_dk-light, color-mix(in srgb, var(--_dk-accent) 80%, var(--_dk-text)))
+        var(--_dk-dark, color-mix(in srgb, var(--_dk-accent) 55%, #fff))
+    );
+    --dk-color-accent: var(--_dk-accent);
+    --dk-color-on-accent: var(--dk-on-accent);
+    --dk-color-accent-subtle: var(--_dk-accent-subtle);
+    --dk-color-accent-text: var(--_dk-accent-text);
+    --dk-color-surface: var(--_dk-surface);
+    --dk-color-muted: var(--_dk-muted);
+    --dk-color-border: var(--_dk-border);
+    --dk-color-text: var(--_dk-text);
+    --dk-color-text-muted: var(--_dk-text-muted);
+    --dk-color-background: var(--_dk-background);
+    --dk-color-ring: var(--_dk-ring);
+    --dk-color-shadow: var(--_dk-shadow);
+    --dk-scheme: var(--_dk-light, light) var(--_dk-dark, dark);
+  }
+}

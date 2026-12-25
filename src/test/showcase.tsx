@@ -108,3 +108,16 @@ export function VisitsSparkline() {
     </Sparkline>
   );
 }
+
+/** One of each component, FilterBar first. */
+export function AllComponents() {
+  return (
+    <>
+      <IssueFilters />
+      <AssigneeField />
+      <LabelsField />
+      <PeriodField />
+      <VisitsSparkline />
+    </>
+  );
+}
