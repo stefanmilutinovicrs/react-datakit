@@ -554,7 +554,7 @@ The order of the imports doesn't matter, and CSS outside a layer still wins over
 - The variables need MUI's default `mui` prefix. With another `cssVarPrefix`, set the inputs from the table yourself.
 - With the `media` selector, read `--dk-scheme` on `<body>` or inside it, not on `<html>`. It needs container style queries (Chrome 111, Safari 18, Firefox 151); in older browsers it stays `light`, while the colors are still right.
 
-Render props put MUI's own elements inside a part. Spread our props last, so `role="option"` wins over the `menuitem` role of `MenuItem`, and render the list as a `MenuList`, which `MenuItem` needs around it. In a `Dialog`, ignore the Escape that closed a popup:
+Render props put MUI's own elements inside a part. Spread our props last, so `role="option"` wins over the `menuitem` role of `MenuItem`, and render the list as a `MenuList`, which `MenuItem` needs around it:
 
 ```tsx
 <Combobox.Input render={({ ref, ...props }) => <InputBase inputRef={ref} slotProps={{ input: props }} />} />
@@ -568,8 +568,6 @@ Render props put MUI's own elements inside a part. Spread our props last, so `ro
     </Combobox.Option>
   )}
 </Combobox.List>
-
-<Dialog open={open} onClose={(event: Event | SyntheticEvent) => { if (!event.defaultPrevented) close(); }}>
 ```
 
 [examples/mui](https://github.com/stefanmilutinovicrs/react-datakit/tree/main/examples/mui) has all of this in one app.

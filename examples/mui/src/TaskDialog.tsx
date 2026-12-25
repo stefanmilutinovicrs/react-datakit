@@ -88,10 +88,7 @@ export function TaskDialog({ task, open, onClose, onSave }: TaskDialogProps) {
   return (
     <Dialog
       open={open}
-      // Escape that closed the Combobox popup is default-prevented; only the next one closes the dialog.
-      onClose={(event: Event | React.SyntheticEvent) => {
-        if (!event.defaultPrevented) onClose();
-      }}
+      onClose={onClose}
       aria-labelledby={titleId}
       // The popups may be taller than the dialog, which would cut them off.
       slotProps={{ paper: { sx: { overflow: 'visible' } } }}

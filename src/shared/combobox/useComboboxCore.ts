@@ -12,6 +12,7 @@ import {
   type LabelHTMLAttributes,
   type RefObject,
 } from 'react';
+import { consumeEvent } from '../consumeEvent';
 import type { DataAttributes } from '../Part';
 import { useDebounce } from '../useDebounce';
 import { useId } from '../useId';
@@ -417,7 +418,7 @@ export function useComboboxCore<TItem>(
         break;
       case 'Escape':
         if (isOpen) {
-          event.preventDefault();
+          consumeEvent(event);
           close();
         } else if (behavior.clearOnEscape(query)) {
           event.preventDefault();

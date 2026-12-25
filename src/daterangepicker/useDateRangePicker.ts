@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type MouseE
 import {
   daterangepickerParts,
   optionKeys,
+  consumeEvent,
   trapTab,
   useControllableState,
   useId,
@@ -527,8 +528,7 @@ export function useDateRangePicker(options: UseDateRangePickerOptions = {}): Use
 
   const onPopoverKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
+      consumeEvent(event);
       closePicker();
       return;
     }
@@ -601,6 +601,8 @@ export function useDateRangePicker(options: UseDateRangePickerOptions = {}): Use
     getPopoverProps: () => ({
       id: ids.popover,
       role: 'dialog',
+      // A click on the padding focuses the popup, not a dialog around it, so Escape still closes the popup.
+      tabIndex: -1,
       'aria-modal': true,
       'aria-labelledby': hasLabel ? ids.label : undefined,
       'data-dk-part': daterangepickerParts.popover,
