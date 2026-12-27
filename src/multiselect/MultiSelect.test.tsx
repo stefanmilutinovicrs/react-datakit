@@ -8,6 +8,7 @@ import '../styles/theme.css';
 import { expectNoA11yViolations } from '../test/axe';
 import { hydrationErrors } from '../test/hydration';
 import { expectNoOptionsOnDom } from '../test/options';
+import { canPressWith, press } from '../test/press';
 import { multiSelectOptionKeys } from './useMultiSelect';
 import {
   MultiSelect,
@@ -32,9 +33,10 @@ const users = [ana, bojan, cvijeta, dragan];
 
 type TestProps = Omit<MultiSelectProps<User>, 'children' | 'itemToString' | 'itemToKey'> & {
   controlWidth?: number | undefined;
+  hint?: string | undefined;
 };
 
-function UserMultiSelect({ controlWidth, ...props }: TestProps) {
+function UserMultiSelect({ controlWidth, hint, ...props }: TestProps) {
   return (
     <MultiSelect itemToString={(u) => u?.name ?? ''} itemToKey={(u) => u.id} {...props}>
       <MultiSelect.Label>Reviewers</MultiSelect.Label>
@@ -50,6 +52,7 @@ function UserMultiSelect({ controlWidth, ...props }: TestProps) {
         <MultiSelect.ChipsOverflow>{(count) => `+${count} more`}</MultiSelect.ChipsOverflow>
         <MultiSelect.Input />
       </MultiSelect.Control>
+      {hint ? <p id="hint">{hint}</p> : null}
       <MultiSelect.Popup>
         <MultiSelect.List>
           {(user: User) => <MultiSelect.Option item={user}>{user.name}</MultiSelect.Option>}
@@ -623,6 +626,62 @@ describe('MultiSelect', () => {
       await userEvent.click(page.getByRole('button', { name: 'Outside' }));
       await expect.poll(() => control()?.hasAttribute('data-expanded')).toBe(false);
       await expect.poll(() => indicator()?.textContent).toMatch(/^\+\d+ more$/);
+    });
+
+    describe('a press on what is below, which moves up when the chips collapse', () => {
+      const onClick = vi.fn();
+
+      async function renderAbove() {
+        onClick.mockClear();
+        await render(
+          <>
+            <UserMultiSelect items={many} defaultValue={many} controlWidth={320} hint="Pick any" />
+            <button type="button" id="below" style={{ display: 'block', height: 20 }} onClick={onClick}>
+              Below
+            </button>
+          </>,
+        );
+        await waitForSettledOverflow();
+        await userEvent.click(input());
+        await userEvent.keyboard('{Escape}');
+        await expect.poll(() => control()?.getBoundingClientRect().height).toBeGreaterThan(60);
+      }
+
+      it.each((['mouse', 'touch', 'pen'] as const).filter(canPressWith))('clicks it with a %s', async (pointer) => {
+        await renderAbove();
+        await press('#below', pointer);
+        await expect.poll(() => control()?.hasAttribute('data-expanded')).toBe(false);
+        expect(onClick).toHaveBeenCalledTimes(1);
+      });
+
+      it('clicks it when focus went to the body on a press inside', async () => {
+        await renderAbove();
+        await press('#hint', 'mouse');
+        expect(document.activeElement).toBe(document.body);
+        expect(control()?.hasAttribute('data-expanded')).toBe(true);
+        await press('#below', 'mouse');
+        await expect.poll(() => control()?.hasAttribute('data-expanded')).toBe(false);
+        expect(onClick).toHaveBeenCalledTimes(1);
+      });
+
+      it('collapses after a native drag, which ends without mouseup', async () => {
+        await renderAbove();
+        const below = document.querySelector('#below') as HTMLElement;
+        below.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        below.focus();
+        expect(control()?.hasAttribute('data-expanded')).toBe(true);
+        below.dispatchEvent(new DragEvent('dragend', { bubbles: true }));
+        await expect.poll(() => control()?.hasAttribute('data-expanded')).toBe(false);
+      });
+    });
+
+    it('collapses on Tab, also after presses inside', async () => {
+      await renderMany();
+      await userEvent.click(input());
+      await userEvent.click(page.elementLocator(control() as Element), { position: { x: 2, y: 20 } });
+      await userEvent.keyboard('{Escape}{Tab}');
+      await expect.element(page.getByRole('button', { name: 'Outside' })).toHaveFocus();
+      expect(control()?.hasAttribute('data-expanded')).toBe(false);
     });
 
     it('keeps the popup below the field when the chips wrap', async () => {

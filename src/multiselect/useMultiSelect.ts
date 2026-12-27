@@ -111,7 +111,7 @@ export function useMultiSelect<TItem>(options: UseMultiSelectOptions<TItem>): Us
   const [overflowIndex, setOverflowIndex] = useState(-1);
   const [expanded, setExpanded] = useState(false);
   const [announcement, setAnnouncement] = useState<{ text: string; count: number; during: string } | null>(null);
-  const pointerInside = useRef(false);
+  const press = useRef<'inside' | 'outside' | null>(null);
   const pendingFocus = useRef<FocusTarget | null>(null);
 
   const selectedKeys = useMemo(() => new Set(selectedItems.map(itemToKey)), [selectedItems, itemToKey]);
@@ -211,23 +211,29 @@ export function useMultiSelect<TItem>(options: UseMultiSelectOptions<TItem>): Us
     }));
   };
 
-  // A click on a part that takes no focus (or prevents it) moves focus to the body without leaving
-  // the component; only a press outside collapses the chips then.
+  // Collapsing moves the page, and between mousedown and mouseup that takes the pressed element away
+  // from the pointer, so the click is lost. Focus already leaves on mousedown, also for touch and pen,
+  // so a press collapses the chips on mouseup, when the browser has picked the click's target. A press
+  // on a part that takes no focus moves it to the body without leaving the component.
   useEffect(() => {
     if (!expanded) return;
-    const onPointerDown = (event: PointerEvent) => {
+    const onMouseDown = (event: MouseEvent) => {
+      press.current = isEventInside(event, rootRef.current) ? 'inside' : 'outside';
+    };
+    // A native drag ends with dragend instead of mouseup.
+    const onRelease = () => {
       const root = rootRef.current;
-      if (!root || isEventInside(event, root)) return;
-      if (!root.contains(activeElementOf(root))) setExpanded(false);
+      if (press.current === 'outside' && !root?.contains(activeElementOf(root))) setExpanded(false);
+      press.current = null;
     };
-    const onPointerUp = () => {
-      pointerInside.current = false;
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('pointerup', onPointerUp);
+    document.addEventListener('mousedown', onMouseDown, true);
+    document.addEventListener('mouseup', onRelease, true);
+    document.addEventListener('dragend', onRelease, true);
     return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('pointerup', onPointerUp);
+      press.current = null;
+      document.removeEventListener('mousedown', onMouseDown, true);
+      document.removeEventListener('mouseup', onRelease, true);
+      document.removeEventListener('dragend', onRelease, true);
     };
   }, [expanded, rootRef]);
   const chipId = useCallback((index: number) => `${ids.root}-chip-${index}`, [ids.root]);
@@ -299,17 +305,14 @@ export function useMultiSelect<TItem>(options: UseMultiSelectOptions<TItem>): Us
     getRootProps: () => ({
       ...rootProps,
       onFocus: () => {
+        press.current = null;
         setExpanded(true);
       },
       onBlur: (event: FocusEvent<HTMLDivElement>) => {
         rootProps.onBlur?.(event);
         const next = event.relatedTarget;
         if (next instanceof Node && event.currentTarget.contains(next)) return;
-        if (next === null && pointerInside.current) return;
-        setExpanded(false);
-      },
-      onPointerDown: () => {
-        pointerInside.current = true;
+        if (!press.current) setExpanded(false);
       },
     }),
     selectedItems,

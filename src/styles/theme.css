@@ -602,57 +602,6 @@
     }
   }
 
-  /* Fixed and anchored to the trigger, so the viewport is the containing block and the
-     fallbacks can flip the popover, or pin it to the viewport, instead of overflowing the
-     right edge. Without anchor positioning it stays below the trigger, aligned left.
-     https://drafts.csswg.org/css-anchor-position-1/ */
-  @supports (anchor-name: --a) {
-    @position-try --dk-viewport-start {
-      left: 8px;
-    }
-
-    @position-try --dk-viewport-top {
-      top: 8px;
-      left: 8px;
-    }
-
-    :where([data-dk-part='daterangepicker']) {
-      anchor-scope: --dk-daterangepicker;
-    }
-
-    :where([data-dk-part='daterangepicker-trigger']) {
-      anchor-name: --dk-daterangepicker;
-    }
-
-    /* Capped at the viewport height, so one of the fallbacks always fits: below the trigger,
-       above it, or pinned to the top of the viewport. The days scroll inside the popover. */
-    :where([data-dk-part='daterangepicker-popover']) {
-      position: fixed;
-      position-anchor: --dk-daterangepicker;
-      top: calc(anchor(bottom) + var(--dk-popup-offset, 6px));
-      left: anchor(left);
-      max-height: calc(100dvh - 16px);
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      position-try-fallbacks:
-        flip-inline,
-        --dk-viewport-start,
-        flip-block,
-        flip-block flip-inline,
-        flip-block --dk-viewport-start,
-        --dk-viewport-top;
-    }
-
-    @media (width < 30rem) {
-      :where([data-dk-part='daterangepicker-popover']) {
-        left: 8px;
-        right: 8px;
-        width: auto;
-        position-try-fallbacks: flip-block, --dk-viewport-top;
-      }
-    }
-  }
-
   :where([data-dk-part='daterangepicker-month-heading']) {
     margin: 0 0 calc(6px * var(--_dk-density));
     font-size: 1em;
@@ -989,6 +938,96 @@
     cursor: pointer;
   }
 
+  /* Popups are fixed and anchored, so the viewport is the containing block and the fallbacks can
+     move them into it. Without anchor positioning they stay below their trigger, aligned left.
+     https://drafts.csswg.org/css-anchor-position-1/ */
+  @supports (anchor-name: --a) {
+    @position-try --dk-viewport-end {
+      left: auto;
+      right: 8px;
+    }
+
+    @position-try --dk-viewport-top {
+      top: 8px;
+      left: 8px;
+    }
+
+    @position-try --dk-short {
+      max-height: calc(50dvh - 5rem);
+    }
+
+    :where(
+      [data-dk-part='combobox'],
+      [data-dk-part='multiselect'],
+      [data-dk-part='daterangepicker'],
+      [data-dk-part='filterbar']
+    ) {
+      anchor-scope: --dk-anchor;
+    }
+
+    /* One name is enough: each root scopes its own, and a FilterBar has one open chip at a time. */
+    :where(
+      [data-dk-part='combobox'],
+      [data-dk-part='multiselect'],
+      [data-dk-part='daterangepicker-trigger'],
+      [data-dk-part='daterangepicker'] > [data-dk-part='filterbar-value'],
+      [data-dk-part='filterbar-chip'][data-open]
+    ) {
+      anchor-name: --dk-anchor;
+    }
+
+    :where(
+      [data-dk-part='combobox-popup'],
+      [data-dk-part='multiselect-popup'],
+      [data-dk-part='daterangepicker-popover'],
+      [data-dk-part='filterbar-operator-menu'],
+      [data-dk-part='filterbar-editor']
+    ) {
+      position: fixed;
+      position-anchor: --dk-anchor;
+      top: calc(anchor(bottom) + var(--dk-popup-offset, 6px));
+      left: anchor(left);
+    }
+
+    /* Never over the field, where the user types: when the list fits on neither side, it shrinks. */
+    :where([data-dk-part='combobox-popup'], [data-dk-part='multiselect-popup']) {
+      right: anchor(right);
+      display: flex;
+      flex-direction: column;
+      position-try-fallbacks:
+        flip-block,
+        --dk-short,
+        flip-block --dk-short;
+    }
+
+    /* Chromium tries only the first five fallbacks. The last one always fits: it pins the popup to
+       the top of the viewport, and the content scrolls inside. */
+    :where(
+      [data-dk-part='daterangepicker-popover'],
+      [data-dk-part='filterbar-operator-menu'],
+      [data-dk-part='filterbar-editor']
+    ) {
+      max-height: calc(100dvh - 16px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      position-try-fallbacks:
+        flip-inline,
+        --dk-viewport-end,
+        flip-block,
+        flip-block --dk-viewport-end,
+        --dk-viewport-top;
+    }
+
+    @media (width < 30rem) {
+      :where([data-dk-part='daterangepicker-popover']) {
+        left: 8px;
+        right: 8px;
+        width: auto;
+        position-try-fallbacks: flip-block, --dk-viewport-top;
+      }
+    }
+  }
+
   /* The options are the editor's content, so they sit in the dialog instead of floating. */
   :where([data-dk-part='filterbar-editor'] :is([data-dk-part='combobox'], [data-dk-part='multiselect'])) {
     display: flex;
@@ -1033,40 +1072,6 @@
     flex-direction: row;
     gap: 0;
     min-width: 0;
-  }
-
-  /* Only one menu or editor is open at a time, so the open chip is the one anchor; the
-     fallbacks are the ones of the DateRangePicker popover. */
-  @supports (anchor-name: --a) {
-    :where([data-dk-part='filterbar']) {
-      anchor-scope: --dk-filterbar-chip;
-    }
-
-    :where([data-dk-part='filterbar-chip'][data-open]) {
-      anchor-name: --dk-filterbar-chip;
-    }
-
-    /* The DateRangePicker popover keeps its own anchor: the value segment that is its trigger. */
-    :where([data-dk-part='daterangepicker'] > [data-dk-part='filterbar-value']) {
-      anchor-name: --dk-daterangepicker;
-    }
-
-    :where([data-dk-part='filterbar-operator-menu'], [data-dk-part='filterbar-editor']) {
-      position: fixed;
-      position-anchor: --dk-filterbar-chip;
-      top: calc(anchor(bottom) + var(--dk-popup-offset, 6px));
-      left: anchor(left);
-      max-height: calc(100dvh - 16px);
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      position-try-fallbacks:
-        flip-inline,
-        --dk-viewport-start,
-        flip-block,
-        flip-block flip-inline,
-        flip-block --dk-viewport-start,
-        --dk-viewport-top;
-    }
   }
 
   /* Sized like a word in a table cell, about 96 by 24 at 16px; set width and height to stretch it.
@@ -1178,6 +1183,7 @@
       [data-dk-part='daterangepicker-custom-preset'][data-selected]
     ) {
       forced-color-adjust: none;
+      --_dk-dot: HighlightText;
       background: Highlight;
       color: HighlightText;
     }
@@ -1190,7 +1196,7 @@
     :where([data-dk-part='daterangepicker-day'])::before,
     :where([data-dk-part='daterangepicker-day'][data-today])::after {
       forced-color-adjust: none;
-      background: CanvasText;
+      background: var(--_dk-dot, CanvasText);
     }
 
     :where([data-dk-part='daterangepicker-day'])::before {
