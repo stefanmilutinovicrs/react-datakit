@@ -4,6 +4,7 @@ import { defineConfig, devices } from 'playwright/test';
 const examples = [
   { name: 'issue-tracker', port: 3201 },
   { name: 'mui', port: 3202 },
+  { name: 'antd', port: 3203 },
 ];
 
 export default defineConfig({

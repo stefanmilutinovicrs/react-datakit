@@ -59,9 +59,9 @@ export default defineConfig(
     languageOptions: { parserOptions: { projectService: false, project: './tsconfig.json' } },
   },
   {
-    // MUI is installed only in the example, so the root tsconfig can't resolve its types;
+    // MUI and antd are installed only in the examples, so the root tsconfig can't resolve its types;
     // `npm run check:examples` type-checks it.
-    files: ['examples/mui/**'],
+    files: ['examples/{mui,antd}/**'],
     extends: [tseslint.configs.disableTypeChecked],
   },
   {

@@ -18,7 +18,7 @@ export const test = base.extend({
   },
 });
 
-/** The page's axe violations. MUI's transitions have to end first: axe measures the colors on screen. */
+/** The page's axe violations. Transitions have to end first: axe measures the colors on screen. */
 export async function axeViolations(page: Page, skippedRules: string[] = []): Promise<string[]> {
   await page.evaluate(async () => {
     await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
