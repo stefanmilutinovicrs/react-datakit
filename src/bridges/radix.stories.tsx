@@ -39,7 +39,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '**Available from 0.6.0.** Every component with the default colors of Radix Themes, through `react-datakit/bridges/radix.css`. The bridge maps the variables of the nearest `<Theme>` and follows its appearance, so the Theme and Accent toolbars don’t apply here.',
+          'Every component with the default colors of Radix Themes, through `react-datakit/bridges/radix.css`. The bridge maps the variables of the nearest `<Theme>` and follows its appearance, so the Theme and Accent toolbars don’t apply here.',
       },
     },
   },

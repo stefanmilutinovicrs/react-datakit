@@ -38,7 +38,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "**Available from 0.6.0.** Every component with the default colors of shadcn/ui, through `react-datakit/bridges/shadcn.css`. The bridge maps shadcn's variables to the theme's and follows its `.dark` class, so the Theme and Accent toolbars don't apply here.",
+          "Every component with the default colors of shadcn/ui, through `react-datakit/bridges/shadcn.css`. The bridge maps shadcn's variables to the theme's and follows its `.dark` class, so the Theme and Accent toolbars don't apply here.",
       },
     },
   },

@@ -36,7 +36,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '**Available from 0.6.0.** Every component with MUI’s default colors, through `react-datakit/bridges/mui.css`. The bridge maps the CSS variables of your MUI theme and follows its color scheme, so the Theme and Accent toolbars don’t apply here.',
+          'Every component with MUI’s default colors, through `react-datakit/bridges/mui.css`. The bridge maps the CSS variables of your MUI theme and follows its color scheme, so the Theme and Accent toolbars don’t apply here.',
       },
     },
   },

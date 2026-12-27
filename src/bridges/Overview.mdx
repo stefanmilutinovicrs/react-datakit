@@ -17,7 +17,6 @@ export const systems = [
     name: 'shadcn/ui',
     images: { light: shadcnLight, dark: shadcnDark },
     text: 'Import the bridge in your main CSS file. It follows the .dark class. The README has the layer order for Tailwind.',
-    since: true,
     code: `@import 'react-datakit/styles.css';
 @import 'react-datakit/bridges/shadcn.css';`,
     story: 'integrations-shadcn--docs',
@@ -27,7 +26,6 @@ export const systems = [
     name: 'Radix Themes',
     images: { light: radixLight, dark: radixDark },
     text: 'Import the bridge with your other styles. It follows the nearest <Theme>.',
-    since: true,
     code: `@import 'react-datakit/styles.css';
 @import 'react-datakit/bridges/radix.css';`,
     story: 'integrations-radix-themes--docs',
@@ -37,7 +35,6 @@ export const systems = [
     name: 'MUI',
     images: { light: muiLight, dark: muiDark },
     text: 'Import the bridge and turn on cssVariables in createTheme. It follows the color scheme of your theme.',
-    since: true,
     code: `import 'react-datakit/styles.css';
 import 'react-datakit/bridges/mui.css';`,
     story: 'integrations-mui--docs',
@@ -65,7 +62,7 @@ export const tailwindCode = `<Combobox.Option
   {user.name}
 </Combobox.Option>`;
 
-export function System({ name, images, text, since, code, story, readme }) {
+export function System({ name, images, text, code, story, readme }) {
   const scheme = useScheme();
   return (
     <section>
@@ -78,10 +75,7 @@ export function System({ name, images, text, since, code, story, readme }) {
           alt={`A FilterBar in the ${scheme} colors of ${name}, with two filter chips and the list of Status values open.`}
         />
       </div>
-      <p>
-        {since && <strong>Available from 0.6.0. </strong>}
-        {text}
-      </p>
+      <p>{text}</p>
       <pre tabIndex={0} role="region" aria-label={`Code for ${name}`}>
         <code>{code}</code>
       </pre>
