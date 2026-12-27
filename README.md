@@ -36,13 +36,15 @@ An [issue tracker](https://stefanmilutinovicrs.github.io/react-datakit/?path=/do
 
 ## Components
 
-| Component       | What it solves                                    | Status       |
-| --------------- | ------------------------------------------------- | ------------ |
-| Combobox        | Pick one value from a long, searchable list       | experimental |
-| MultiSelect     | Pick several values, shown as removable chips     | experimental |
-| DateRangePicker | Pick a period for dashboards, with presets        | experimental |
-| FilterBar       | Linear/Notion-style filters, serialized to a URL  | experimental |
-| Sparkline       | Tiny pure-SVG chart for table cells and KPI cards | experimental |
+| Component | What | Classes to start with |
+| --- | --- |
+| Popups that stay on screen | `fixed [position-anchor:--field] [position-area:bottom_span-right] [position-try-fallbacks:flip-block]` on the popup, `[anchor-name:--field]` on the field |
+| The height of an option list | `max-h-64` on `List`; the height of an option is its `optionHeight` prop |
+| The calendar grid | `*:grid *:grid-cols-7` on `Grid`, whose children are the weeks |
+| The range | `data-in-range:`, `data-range-start:` and `data-range-end:` on `Day` |
+| MultiSelect chips on one line | `flex min-w-0 max-w-(--dk-chips-visible-width) overflow-hidden` on `Chips`, `flex-none` on `Chip` |
+| Sparkline paint | `fill-none stroke-current` on `Line` and `Marker`, `fill-current` on `Area` and `Bars` |
+| Forced colors | `forced-colors:data-highlighted:outline-2`, because backgrounds disappear there |
 
 Experimental components may change their API in minor versions before 1.0. Check the [release notes](https://github.com/stefanmilutinovicrs/react-datakit/releases) when you upgrade.
 
@@ -415,11 +417,93 @@ A size set explicitly, such as `--dk-control-height` or `--dk-daterangepicker-da
   ```
 
 - Sparkline: the SVG has `data-trend` (`up`, `down` or `flat`) and `data-empty`, and each `Marker` has `data-at`. Marks are drawn in `currentColor`, which the theme sets to the accent, so `color` on the sparkline recolors it. The default size is 6em by 1.5em; set `width` and `height` in CSS to stretch it. A marker is a dot drawn by a round line cap, so its `stroke-width` is its diameter.
-- With Tailwind v4, declare the layer order first in your main CSS file:
 
-  ```css
-  @layer datakit, theme, base, components, utilities;
-  ```
+### Use with Tailwind
+
+There is no plugin or preset: Tailwind v4 already has a variant for every state attribute. Leave out `styles.css` and put classes on the parts:
+
+```tsx
+import { Combobox } from 'react-datakit/combobox';
+
+interface User {
+  id: number;
+  name: string;
+}
+
+export function AssigneePicker({ users }: { users: User[] }) {
+  return (
+    <Combobox
+      items={users}
+      itemToString={(user) => user?.name ?? ''}
+      itemToKey={(user) => user.id}
+      className="relative flex w-64 flex-col gap-1.5 text-sm"
+    >
+      <Combobox.Label className="font-medium">Assignee</Combobox.Label>
+      <Combobox.Input
+        placeholder="Search people…"
+        className="h-9 rounded-lg border border-gray-300 px-3 placeholder:text-gray-500 focus-visible:border-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600/40"
+      />
+      <Combobox.Popup className="absolute inset-x-0 top-full z-10 mt-1.5 rounded-lg border border-gray-200 bg-white p-1 shadow-lg">
+        <Combobox.List className="max-h-64">
+          {(user: User) => (
+            <Combobox.Option
+              item={user}
+              className="flex items-center rounded-md px-2 data-highlighted:bg-gray-100 data-selected:font-medium data-selected:text-blue-700"
+            >
+              {user.name}
+            </Combobox.Option>
+          )}
+        </Combobox.List>
+        <Combobox.Empty className="px-2 py-1.5 text-gray-600">No people found</Combobox.Empty>
+      </Combobox.Popup>
+    </Combobox>
+  );
+}
+```
+
+- **On and off states** are attributes without a value: `data-highlighted:`, `data-selected:`, `data-disabled:`, `data-in-range:`, `data-expanded:`. Combine them with `not-`, as in `data-range-start:not-data-range-end:`.
+- **States with a value** go in brackets: `data-[state=open]:`, `data-[trend=down]:`, `data-[arity=range]:`.
+- **Your own content in a part**, such as a check icon, reads the part's state through `group`: `group` on the option, `group-data-selected:visible` on the icon.
+- **`className` as a function** gets the same state: `className={({ selected }) => (selected ? 'font-medium' : undefined)}`.
+- **Parts that FilterBar renders itself**, inside its value editors and the calendar of a date field, take no `className`. Style them from `FilterBar.Editor` and `FilterBar.Chip` by part name: `**:data-[dk-part=combobox-option]:px-2`.
+
+Without the theme, these are yours to add. The [No styles](https://stefanmilutinovicrs.github.io/react-datakit/?path=/story/styling--no-styles) story shows what you start from, and [examples/tailwind](https://github.com/stefanmilutinovicrs/react-datakit/tree/main/examples/tailwind) has all of it, for every component, in light and dark:
+
+| What                          | Classes to start with                                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Popups that stay on screen    | `fixed [position-anchor:--field] [position-area:bottom_span-right] [position-try-fallbacks:flip-block]` |
+| The height of an option list  | `max-h-64` on `List`; the height of an option is its `optionHeight` prop                                |
+| The calendar grid             | `*:grid *:grid-cols-7` on `Grid`, whose children are the weeks                                          |
+| The range                     | `data-in-range:`, `data-range-start:` and `data-range-end:` on `Day`                                    |
+| MultiSelect chips on one line | `flex min-w-0 max-w-(--dk-chips-visible-width) overflow-hidden` on `Chips`, `flex-none` on `Chip`       |
+| Sparkline paint               | `fill-none stroke-current` on `Line` and `Marker`, `fill-current` on `Area` and `Bars`                  |
+| Forced colors                 | `forced-colors:data-highlighted:outline-2`, because backgrounds disappear there                         |
+
+#### Tailwind with the theme
+
+To keep the theme and use its colors in your own classes, import both and give the outputs a name in Tailwind:
+
+```css
+@layer theme, base, datakit, components, utilities;
+@import 'tailwindcss';
+@import 'react-datakit/styles.css';
+
+@theme inline {
+  --color-dk-accent: var(--dk-color-accent);
+  --color-dk-on-accent: var(--dk-color-on-accent);
+  --color-dk-background: var(--dk-color-background);
+  --color-dk-surface: var(--dk-color-surface);
+  --color-dk-muted: var(--dk-color-muted);
+  --color-dk-border: var(--dk-color-border);
+  --color-dk-ring: var(--dk-color-ring);
+  --color-dk-text: var(--dk-color-text);
+  --color-dk-text-muted: var(--dk-color-text-muted);
+}
+```
+
+`bg-dk-surface text-dk-text` on your own elements then follows the scheme, the accent and the nearest `data-dk-theme`. It needs `inline`; a plain `@theme` would resolve the colors once, on `:root`.
+
+Keep the order of the layers. `datakit` comes after `base`, or Tailwind's reset removes the borders and padding of the components, and before `utilities`, or classes in `className` lose to the theme.
 
 ### Use with shadcn/ui
 
@@ -674,7 +758,7 @@ Render it inside your `ConfigProvider`, and pass `dark` from the state that pick
 
 ### Without the theme
 
-If you style everything yourself, for example with Tailwind, leave out `styles.css`. The [No styles](https://stefanmilutinovicrs.github.io/react-datakit/?path=/story/styling--no-styles) story shows what you start from: every component with its behavior and ARIA but no layout. Popups render in place without positioning, the calendar grid has no columns and the sparkline marks have no paint, so those are yours to add. Style the parts with `className` or `[data-dk-part]` and their state data attributes.
+If you style everything yourself, for example [with Tailwind](#use-with-tailwind), leave out `styles.css`. The [No styles](https://stefanmilutinovicrs.github.io/react-datakit/?path=/story/styling--no-styles) story shows what you start from: every component with its behavior and ARIA but no layout. Popups render in place without positioning, the calendar grid has no columns and the sparkline marks have no paint, so those are yours to add. Style the parts with `className` or `[data-dk-part]` and their state data attributes.
 
 ## Get involved
 
