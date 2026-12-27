@@ -5,6 +5,7 @@ const examples = [
   { name: 'issue-tracker', port: 3201 },
   { name: 'mui', port: 3202 },
   { name: 'antd', port: 3203 },
+  { name: 'tailwind', port: 3204 },
 ];
 
 export default defineConfig({

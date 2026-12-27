@@ -36,6 +36,36 @@ describe.each(bridges)('%s', (_, css) => {
   });
 });
 
+describe('the Tailwind recipe', () => {
+  const [recipe] = /@layer theme[^`]*@theme inline[^`]*/.exec(readme) ?? [];
+
+  it('puts the theme after the reset and before the utilities in every layer order', () => {
+    const orders = [...readme.matchAll(/^\s*@layer (.*\bbase\b.*);$/gm)].map((match) => (match[1] ?? '').split(', '));
+    expect(orders).toHaveLength(2);
+    for (const order of orders) {
+      expect(order.indexOf('datakit')).toBeGreaterThan(order.indexOf('base'));
+      expect(order.indexOf('datakit')).toBeLessThan(order.indexOf('utilities'));
+    }
+  });
+
+  it('reads only outputs of the theme', () => {
+    const read = [...(recipe ?? '').matchAll(/var\((--dk-[\w-]+)\)/g)].map((match) => match[1]);
+    const outputs = outputBlock(themeCss).map((declaration) => declaration.split(':')[0]);
+    expect(read.length).toBeGreaterThan(0);
+    expect(read.filter((name) => !outputs.includes(name))).toEqual([]);
+  });
+
+  it('has an example without the theme', () => {
+    const files = import.meta.glob<string>('../../examples/tailwind/src/**/*.{ts,tsx,css}', {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    });
+    expect(Object.keys(files)).not.toHaveLength(0);
+    expect(Object.entries(files).filter(([, code]) => code.includes('react-datakit/styles.css'))).toEqual([]);
+  });
+});
+
 describe('the Ant Design recipe', () => {
   const settings = (code: string) => [...code.matchAll(/^\s*'(--dk-[\w-]+)': (.+),$/gm)].map((m) => [m[1], m[2]]);
 

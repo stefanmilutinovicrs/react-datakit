@@ -59,9 +59,9 @@ export default defineConfig(
     languageOptions: { parserOptions: { projectService: false, project: './tsconfig.json' } },
   },
   {
-    // MUI and antd are installed only in the examples, so the root tsconfig can't resolve its types;
-    // `npm run check:examples` type-checks it.
-    files: ['examples/{mui,antd}/**'],
+    // MUI, antd and the Tailwind plugin are installed only in the examples, so the root tsconfig
+    // can't resolve their types; `npm run check:examples` type-checks these files.
+    files: ['examples/{mui,antd}/**', 'examples/tailwind/vite.config.ts'],
     extends: [tseslint.configs.disableTypeChecked],
   },
   {
