@@ -43,7 +43,8 @@ const styles = {
     'data-today:after:absolute data-today:after:bottom-1 data-today:after:size-1 data-today:after:rounded-full data-today:after:bg-current ' +
     'data-disabled:cursor-not-allowed data-disabled:text-stone-500 dark:data-disabled:text-stone-400 ' +
     'focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:focus-visible:outline-teal-400 ' +
-    'forced-colors:data-today:after:bg-[CanvasText] forced-colors:data-in-range:outline forced-colors:data-in-range:-outline-offset-1 ' +
+    'forced-colors:data-today:after:bg-[CanvasText] forced-colors:data-today:data-range-start:after:bg-[HighlightText] forced-colors:data-today:data-range-end:after:bg-[HighlightText] ' +
+    'forced-colors:data-in-range:outline forced-colors:data-in-range:-outline-offset-1 ' +
     'forced-colors:data-range-start:bg-[Highlight] forced-colors:data-range-start:text-[HighlightText] forced-colors:data-range-start:forced-color-adjust-none ' +
     'forced-colors:data-range-end:bg-[Highlight] forced-colors:data-range-end:text-[HighlightText] forced-colors:data-range-end:forced-color-adjust-none',
 };

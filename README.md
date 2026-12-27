@@ -36,15 +36,13 @@ An [issue tracker](https://stefanmilutinovicrs.github.io/react-datakit/?path=/do
 
 ## Components
 
-| Component | What | Classes to start with |
-| --- | --- |
-| Popups that stay on screen | `fixed [position-anchor:--field] [position-area:bottom_span-right] [position-try-fallbacks:flip-block]` on the popup, `[anchor-name:--field]` on the field |
-| The height of an option list | `max-h-64` on `List`; the height of an option is its `optionHeight` prop |
-| The calendar grid | `*:grid *:grid-cols-7` on `Grid`, whose children are the weeks |
-| The range | `data-in-range:`, `data-range-start:` and `data-range-end:` on `Day` |
-| MultiSelect chips on one line | `flex min-w-0 max-w-(--dk-chips-visible-width) overflow-hidden` on `Chips`, `flex-none` on `Chip` |
-| Sparkline paint | `fill-none stroke-current` on `Line` and `Marker`, `fill-current` on `Area` and `Bars` |
-| Forced colors | `forced-colors:data-highlighted:outline-2`, because backgrounds disappear there |
+| Component       | What it solves                                    | Status       |
+| --------------- | ------------------------------------------------- | ------------ |
+| Combobox        | Pick one value from a long, searchable list       | experimental |
+| MultiSelect     | Pick several values, shown as removable chips     | experimental |
+| DateRangePicker | Pick a period for dashboards, with presets        | experimental |
+| FilterBar       | Linear/Notion-style filters, serialized to a URL  | experimental |
+| Sparkline       | Tiny pure-SVG chart for table cells and KPI cards | experimental |
 
 Experimental components may change their API in minor versions before 1.0. Check the [release notes](https://github.com/stefanmilutinovicrs/react-datakit/releases) when you upgrade.
 
@@ -469,15 +467,15 @@ export function AssigneePicker({ users }: { users: User[] }) {
 
 Without the theme, these are yours to add. The [No styles](https://stefanmilutinovicrs.github.io/react-datakit/?path=/story/styling--no-styles) story shows what you start from, and [examples/tailwind](https://github.com/stefanmilutinovicrs/react-datakit/tree/main/examples/tailwind) has all of it, for every component, in light and dark:
 
-| What                          | Classes to start with                                                                                   |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Popups that stay on screen    | `fixed [position-anchor:--field] [position-area:bottom_span-right] [position-try-fallbacks:flip-block]` |
-| The height of an option list  | `max-h-64` on `List`; the height of an option is its `optionHeight` prop                                |
-| The calendar grid             | `*:grid *:grid-cols-7` on `Grid`, whose children are the weeks                                          |
-| The range                     | `data-in-range:`, `data-range-start:` and `data-range-end:` on `Day`                                    |
-| MultiSelect chips on one line | `flex min-w-0 max-w-(--dk-chips-visible-width) overflow-hidden` on `Chips`, `flex-none` on `Chip`       |
-| Sparkline paint               | `fill-none stroke-current` on `Line` and `Marker`, `fill-current` on `Area` and `Bars`                  |
-| Forced colors                 | `forced-colors:data-highlighted:outline-2`, because backgrounds disappear there                         |
+| What                          | Classes to start with                                                                                                                                      |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Popups that stay on screen    | `fixed [position-anchor:--field] [position-area:bottom_span-right] [position-try-fallbacks:flip-block]` on the popup, `[anchor-name:--field]` on the field |
+| The height of an option list  | `max-h-64` on `List`; the height of an option is its `optionHeight` prop                                                                                   |
+| The calendar grid             | `*:grid *:grid-cols-7` on `Grid`, whose children are the weeks                                                                                             |
+| The range                     | `data-in-range:`, `data-range-start:` and `data-range-end:` on `Day`                                                                                       |
+| MultiSelect chips on one line | `flex min-w-0 max-w-(--dk-chips-visible-width) overflow-hidden` on `Chips`, `flex-none` on `Chip`                                                          |
+| Sparkline paint               | `fill-none stroke-current` on `Line` and `Marker`, `fill-current` on `Area` and `Bars`                                                                     |
+| Forced colors                 | `forced-colors:data-highlighted:outline-2`, because backgrounds disappear there                                                                            |
 
 #### Tailwind with the theme
 

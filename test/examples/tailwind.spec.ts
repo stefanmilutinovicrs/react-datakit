@@ -139,3 +139,21 @@ test('selection and highlight show in forced colors', async ({ page }) => {
   const background = (day: Locator) => day.evaluate((element) => getComputedStyle(element).backgroundColor);
   expect(await background(start)).not.toBe(await background(plain));
 });
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`today's dot shows in forced colors, ${scheme}`, async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
+    // The first day is outside the contract, the others are inside it, its start and its end.
+    for (const today of ['2026-12-27', '2026-12-10', '2026-11-09', '2026-12-18']) {
+      await page.clock.setFixedTime(new Date(`${today}T12:00:00Z`));
+      await page.reload();
+      await contract(page).click();
+      const day = page.locator(`[data-date="${today}"][data-today]`);
+      const [dot, number] = await day.evaluate((element) => [
+        getComputedStyle(element, '::after').backgroundColor,
+        getComputedStyle(element).color,
+      ]);
+      expect(dot, today).toBe(number);
+    }
+  });
+}
