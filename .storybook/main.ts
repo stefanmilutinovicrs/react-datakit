@@ -8,10 +8,10 @@ const config: StorybookConfig & { title: string } = {
   addons: ['@storybook/addon-docs', '@storybook/addon-a11y'],
   framework: '@storybook/react-vite',
   core: { disableTelemetry: true },
-  title: 'react-datakit: accessible React combobox, multi-select and date range picker',
+  title: 'react-datakit: accessible React filter bar, combobox, multi-select and date range picker',
   staticDirs: ['./public'],
   viteFinal: (vite) => mergeConfig(vite, { resolve: packageResolve }),
-  storySorts: [{ order: ['Demo', 'Introduction', 'Components'] }],
+  storySorts: [{ order: ['Demo', 'Introduction', 'Components', '*', 'Integrations', ['Overview']] }],
 };
 
 export default config;

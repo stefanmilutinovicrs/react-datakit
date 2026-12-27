@@ -1,0 +1,143 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks';
+import { useScheme } from '../../.storybook/globals';
+import '../../.storybook/introduction.css';
+import antdDark from './screenshots/antd-filterbar-dark.png';
+import antdLight from './screenshots/antd-filterbar-light.png';
+import muiDark from './screenshots/mui-filterbar-dark.png';
+import muiLight from './screenshots/mui-filterbar-light.png';
+import radixDark from './screenshots/radix-filterbar-dark.png';
+import radixLight from './screenshots/radix-filterbar-light.png';
+import shadcnDark from './screenshots/shadcn-filterbar-dark.png';
+import shadcnLight from './screenshots/shadcn-filterbar-light.png';
+
+<Meta title="Integrations/Overview" />
+
+export const systems = [
+  {
+    name: 'shadcn/ui',
+    images: { light: shadcnLight, dark: shadcnDark },
+    text: 'Import the bridge in your main CSS file. It follows the .dark class. The README has the layer order for Tailwind.',
+    since: true,
+    code: `@import 'react-datakit/styles.css';
+@import 'react-datakit/bridges/shadcn.css';`,
+    story: 'integrations-shadcn--docs',
+    readme: 'use-with-shadcnui',
+  },
+  {
+    name: 'Radix Themes',
+    images: { light: radixLight, dark: radixDark },
+    text: 'Import the bridge with your other styles. It follows the nearest <Theme>.',
+    since: true,
+    code: `@import 'react-datakit/styles.css';
+@import 'react-datakit/bridges/radix.css';`,
+    story: 'integrations-radix-themes--docs',
+    readme: 'use-with-radix-themes',
+  },
+  {
+    name: 'MUI',
+    images: { light: muiLight, dark: muiDark },
+    text: 'Import the bridge and turn on cssVariables in createTheme. It follows the color scheme of your theme.',
+    since: true,
+    code: `import 'react-datakit/styles.css';
+import 'react-datakit/bridges/mui.css';`,
+    story: 'integrations-mui--docs',
+    readme: 'use-with-mui',
+  },
+  {
+    name: 'Ant Design',
+    images: { light: antdLight, dark: antdDark },
+    text: 'There is no file to import. Read the tokens and set them on a wrapper element. The README has the full list.',
+    code: `const { token } = theme.useToken();
+const style = {
+  '--dk-surface': token.colorBgElevated,
+  '--dk-text': token.colorText,
+  // …
+};`,
+    story: 'integrations-ant-design--docs',
+    readme: 'use-with-ant-design',
+  },
+];
+
+export const tailwindCode = `<Combobox.Option
+  item={user}
+  className="rounded-md px-2 data-highlighted:bg-gray-100 data-selected:font-medium"
+>
+  {user.name}
+</Combobox.Option>`;
+
+export function System({ name, images, text, since, code, story, readme }) {
+  const scheme = useScheme();
+  return (
+    <section>
+      <h2>{name}</h2>
+      <div className="dk-intro-shot">
+        <img
+          src={images[scheme]}
+          width="760"
+          height="680"
+          alt={`A FilterBar in the ${scheme} colors of ${name}, with two filter chips and the list of Status values open.`}
+        />
+      </div>
+      <p>
+        {since && <strong>Available from 0.6.0. </strong>}
+        {text}
+      </p>
+      <pre tabIndex={0} role="region" aria-label={`Code for ${name}`}>
+        <code>{code}</code>
+      </pre>
+      <p className="dk-intro-links">
+        <a href={`./?path=/docs/${story}`} target="_top" aria-label={`${name} story`}>
+          Story
+        </a>
+        <a
+          href={`https://github.com/stefanmilutinovicrs/react-datakit#${readme}`}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`${name} in the README`}
+        >
+          README
+        </a>
+      </p>
+    </section>
+  );
+}
+
+<Unstyled>
+  <div className="dk-intro dk-intro-wide">
+    <header className="dk-intro-hero">
+      <h1>Integrations</h1>
+      <p>react-datakit takes its colors and radius from the design system you already use.</p>
+    </header>
+
+    <div className="dk-intro-systems">
+      {systems.map((system) => (
+        <System key={system.name} {...system} />
+      ))}
+      <section className="dk-intro-full">
+        <h2>Tailwind CSS</h2>
+        <p>There is no plugin or preset. Leave out styles.css and put classes on the parts.</p>
+        <pre tabIndex={0} role="region" aria-label="Code for Tailwind CSS">
+          <code>{tailwindCode}</code>
+        </pre>
+        <p className="dk-intro-links">
+          <a
+            href="https://github.com/stefanmilutinovicrs/react-datakit/tree/main/examples/tailwind"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {'examples/tailwind'}
+          </a>
+          <a
+            href="https://github.com/stefanmilutinovicrs/react-datakit#use-with-tailwind"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Tailwind CSS in the README"
+          >
+            {'README'}
+          </a>
+        </p>
+      </section>
+    </div>
+
+  </div>
+</Unstyled>
