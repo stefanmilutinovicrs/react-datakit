@@ -481,6 +481,35 @@ describe('theme', () => {
     });
   });
 
+  it.skipIf(server.browser === 'webkit')("forced colors keep today's dot visible at both ends of a range", async () => {
+    await emulateMedia({ forcedColors: 'active' });
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const daysFromToday = (days: number) => new Date(today.getTime() + days * 86_400_000);
+    const date = today.toISOString().slice(0, 10);
+    const systemColor = (name: string) => {
+      const probe = document.createElement('span');
+      probe.style.cssText = `forced-color-adjust: none; color: ${name}`;
+      document.body.append(probe);
+      const { color } = getComputedStyle(probe);
+      probe.remove();
+      return color;
+    };
+    const dot = () => getComputedStyle(day(date), '::after').backgroundColor;
+
+    for (const [start, end, color] of [
+      [0, 2, 'HighlightText'],
+      [-2, 0, 'HighlightText'],
+      [-2, 2, 'CanvasText'],
+    ] as const) {
+      const range = { start: daysFromToday(start), end: new Date(daysFromToday(end + 1).getTime() - 1) };
+      const screen = await render(<Picker defaultValue={range} />);
+      expect(dot(), `today in a range from ${start} to ${end} days`).toBe(systemColor(color));
+      await screen.unmount();
+    }
+    expect(systemColor('HighlightText')).not.toBe(systemColor('CanvasText'));
+  });
+
   it('a selected option keeps the text color', async () => {
     await render(
       <div data-dk-theme="light">

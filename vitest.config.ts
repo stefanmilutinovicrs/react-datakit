@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 import { packageResolve } from './packageAlias.ts';
 import { axOption } from './src/test/axTreeCommand.ts';
 import type { EmulatedMedia } from './src/test/media';
+import { press } from './src/test/pressCommand.ts';
 
 // Tests run in real browsers (Vitest Browser Mode), never in jsdom:
 // focus, scrolling and virtualization only behave correctly in a real engine.
@@ -51,7 +52,7 @@ export default defineConfig({
             headless: true,
             provider: playwright(),
             instances: [{ browser }],
-            commands: { emulateMedia, axOption },
+            commands: { emulateMedia, axOption, press },
           },
         },
       })),
