@@ -506,8 +506,6 @@ Keep the order of the layers. `datakit` comes after `base`, or Tailwind's reset 
 
 ### Use with shadcn/ui
 
-> Available from 0.6.0.
-
 `react-datakit/bridges/shadcn.css` gives the components your shadcn/ui colors and radius, in light and dark. Import it with the theme in your main CSS file, after Tailwind, and declare the layer order first:
 
 ```css
@@ -579,8 +577,6 @@ It works the same on Radix's own `Dialog.Content`. Dialogs that aren't built on 
 
 ### Use with Radix Themes
 
-> Available from 0.6.0.
-
 `react-datakit/bridges/radix.css` gives the components the colors, radius and scaling of your [Radix Themes](https://www.radix-ui.com/themes) `<Theme>`, in light and dark. Import it with the other styles:
 
 ```css
@@ -622,8 +618,6 @@ The order doesn't matter, and CSS outside a layer still wins over the theme and 
 - To change another input, set it on `.radix-themes`, not on `:root`, because every `<Theme>` sets it again.
 
 ### Use with MUI
-
-> Available from 0.6.0.
 
 `react-datakit/bridges/mui.css` gives the components the colors and radius of your [MUI](https://mui.com/material-ui/) theme, in light and dark. It reads MUI's [CSS theme variables](https://mui.com/material-ui/customization/css-theme-variables/overview/), so turn them on:
 
@@ -708,8 +702,6 @@ function DatakitTheme() {
 ```
 
 ### Use with Ant Design
-
-> Available from 0.6.0: Escape in a `Modal` closes only the open popup. The recipe itself also works with 0.5.0.
 
 [Ant Design](https://ant.design/) puts its CSS variables on its own components, under a class it generates, so there is no bridge file to import. Read the tokens with `theme.useToken()` and set the inputs on a wrapper element instead:
 
