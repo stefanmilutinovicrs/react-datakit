@@ -9,9 +9,9 @@
 
 # react-datakit
 
-Headless, accessible React combobox, multi-select, date range picker, filter bar and sparkline components for data-heavy apps: admin panels, dashboards and ERP systems.
+A headless, accessible, Linear-style filter bar for React that keeps its filters in the URL, plus a combobox, multi-select, date range picker and sparkline, for admin panels and dashboards.
 
-<img src="https://raw.githubusercontent.com/stefanmilutinovicrs/react-datakit/main/.github/assets/demo.gif" width="740" alt="react-datakit filter row used with the keyboard only: an Assignee combobox searches people and selects Ana Petrović, a Labels multi-select adds frontend and accessibility as removable chips, and a Period date range picker selects a one-week range in its two-month calendar with the arrow keys." />
+<img src="https://raw.githubusercontent.com/stefanmilutinovicrs/react-datakit/main/.github/assets/filterbar.gif" width="960" alt="The react-datakit filter bar above a table of issues: a Status filter is added and changed from “is” to “is not”, a Labels filter is added from the keyboard, the filters appear in the URL, and the theme switches between light and dark." />
 
 - Searchable selects and date ranges built for thousands of records
 - Keyboard and screen reader support following the WAI-ARIA Authoring Practices
@@ -39,10 +39,10 @@ An [issue tracker](https://stefanmilutinovicrs.github.io/react-datakit/?path=/do
 
 | Component       | What it solves                                    | Status       |
 | --------------- | ------------------------------------------------- | ------------ |
+| FilterBar       | Linear/Notion-style filters, serialized to a URL  | experimental |
 | Combobox        | Pick one value from a long, searchable list       | experimental |
 | MultiSelect     | Pick several values, shown as removable chips     | experimental |
 | DateRangePicker | Pick a period for dashboards, with presets        | experimental |
-| FilterBar       | Linear/Notion-style filters, serialized to a URL  | experimental |
 | Sparkline       | Tiny pure-SVG chart for table cells and KPI cards | experimental |
 
 Experimental components may change their API in minor versions before 1.0. Check the [release notes](https://github.com/stefanmilutinovicrs/react-datakit/releases) when you upgrade.

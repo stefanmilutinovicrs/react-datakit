@@ -110,7 +110,12 @@ jobs:
 
   next:
     name: Next.js (App Router)
+    needs: playwright-image
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    container:
+      image: ${{ needs.playwright-image.outputs.image }}
+      options: --user 1001 --ipc=host
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -121,9 +126,20 @@ jobs:
             package-lock.json
             test/next-app/package-lock.json
       - run: npm ci
+      # The image has the browsers of the root's Playwright only, and the fixture has its own lockfile.
+      - name: Check that the fixture's Playwright matches the image
+        env:
+          IMAGE: ${{ needs.playwright-image.outputs.image }}
+        run: |
+          version="$(node -p "require('./test/next-app/package-lock.json').packages['node_modules/playwright'].version")"
+          case "$IMAGE" in
+            *":v$version-"*) ;;
+            *)
+              echo "::error::test/next-app has Playwright $version, but the image is '$IMAGE', from the root package-lock.json. Install the same Playwright version in both."
+              exit 1
+              ;;
+          esac
       - run: npm ci
-        working-directory: test/next-app
-      - run: npx playwright install --with-deps chromium
         working-directory: test/next-app
       # Builds the package, installs the npm pack tarball into the fixture, then runs
       # next build and the Playwright tests against next start and next dev.
