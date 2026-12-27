@@ -13,7 +13,7 @@
   "dependencies": {
     "antd": "^6.7.5",
     "react": "^19.3.1",
-    "react-datakit": "^0.5.0",
+    "react-datakit": "^0.6.0",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {

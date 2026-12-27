@@ -39,6 +39,7 @@ export const systems = [
 import 'react-datakit/bridges/mui.css';`,
     story: 'integrations-mui--docs',
     readme: 'use-with-mui',
+    example: 'mui',
   },
   {
     name: 'Ant Design',
@@ -52,6 +53,7 @@ const style = {
 };`,
     story: 'integrations-ant-design--docs',
     readme: 'use-with-ant-design',
+    example: 'antd',
   },
 ];
 
@@ -62,7 +64,7 @@ export const tailwindCode = `<Combobox.Option
   {user.name}
 </Combobox.Option>`;
 
-export function System({ name, images, text, code, story, readme }) {
+export function System({ name, images, text, code, story, readme, example }) {
   const scheme = useScheme();
   return (
     <section>
@@ -91,6 +93,16 @@ export function System({ name, images, text, code, story, readme }) {
         >
           README
         </a>
+        {example && (
+          <a
+            href={`https://stackblitz.com/github/stefanmilutinovicrs/react-datakit/tree/main/examples/${example}`}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Open in StackBlitz: ${name} example`}
+          >
+            Open in StackBlitz
+          </a>
+        )}
       </p>
     </section>
   );
@@ -128,6 +140,14 @@ export function System({ name, images, text, code, story, readme }) {
             aria-label="Tailwind CSS in the README"
           >
             {'README'}
+          </a>
+          <a
+            href="https://stackblitz.com/github/stefanmilutinovicrs/react-datakit/tree/main/examples/tailwind"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Open in StackBlitz: Tailwind CSS example"
+          >
+            {'Open in StackBlitz'}
           </a>
         </p>
       </section>

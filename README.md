@@ -478,6 +478,8 @@ Without the theme, these are yours to add. The [No styles](https://stefanmilutin
 | Sparkline paint               | `fill-none stroke-current` on `Line` and `Marker`, `fill-current` on `Area` and `Bars`                                                                     |
 | Forced colors                 | `forced-colors:data-highlighted:outline-2`, because backgrounds disappear there                                                                            |
 
+<a href="https://stackblitz.com/github/stefanmilutinovicrs/react-datakit/tree/main/examples/tailwind"><img src="https://developer.stackblitz.com/img/open_in_stackblitz.svg" height="32" alt="Open the Tailwind CSS example in StackBlitz" /></a>
+
 #### Tailwind with the theme
 
 To keep the theme and use its colors in your own classes, import both and give the outputs a name in Tailwind:
@@ -666,6 +668,8 @@ Render props put MUI's own elements inside a part. Spread our props last, so `ro
 
 [examples/mui](https://github.com/stefanmilutinovicrs/react-datakit/tree/main/examples/mui) has all of this in one app.
 
+<a href="https://stackblitz.com/github/stefanmilutinovicrs/react-datakit/tree/main/examples/mui"><img src="https://developer.stackblitz.com/img/open_in_stackblitz.svg" height="32" alt="Open the MUI example in StackBlitz" /></a>
+
 Without CSS variables, leave out the bridge and set the inputs from `useTheme()`. Render this once inside your `ThemeProvider`:
 
 ```tsx
@@ -746,6 +750,8 @@ Render it inside your `ConfigProvider`, and pass `dark` from the state that pick
 - Check the contrast of your own `colorPrimary`, above all in dark: antd darkens it there, and a color like `#722ed1` ends up too dark for borders and check marks. A higher percentage in `--dk-accent` makes it lighter.
 
 [examples/antd](https://github.com/stefanmilutinovicrs/react-datakit/tree/main/examples/antd) has all of this in one app.
+
+<a href="https://stackblitz.com/github/stefanmilutinovicrs/react-datakit/tree/main/examples/antd"><img src="https://developer.stackblitz.com/img/open_in_stackblitz.svg" height="32" alt="Open the Ant Design example in StackBlitz" /></a>
 
 ### Without the theme
 
