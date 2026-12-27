@@ -16,6 +16,7 @@ Headless, accessible React combobox, multi-select, date range picker, filter bar
 - Searchable selects and date ranges built for thousands of records
 - Keyboard and screen reader support following the WAI-ARIA Authoring Practices
 - Headless hooks plus an optional theme that your CSS always overrides
+- Takes its colors from shadcn/ui, Radix Themes, MUI or Ant Design, or is styled with Tailwind classes: see [Integrations](https://stefanmilutinovicrs.github.io/react-datakit/?path=/docs/integrations-overview--docs)
 - Typed with generics, SSR-safe, React as the only dependency
 
 ## Demo
