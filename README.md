@@ -492,7 +492,7 @@ shadcn/ui's `Dialog` is built on Radix, which handles Escape before the componen
 >
 ```
 
-It works the same on Radix's own `Dialog.Content`. Dialogs that aren't built on Radix, such as MUI's and the native `<dialog>`, don't need it.
+It works the same on Radix's own `Dialog.Content`. Dialogs that aren't built on Radix, such as MUI's, Ant Design's and the native `<dialog>`, don't need it.
 
 ### Use with Radix Themes
 
@@ -623,6 +623,54 @@ function DatakitTheme() {
   );
 }
 ```
+
+### Use with Ant Design
+
+> Available from 0.6.0: Escape in a `Modal` closes only the open popup. The recipe itself also works with 0.5.0.
+
+[Ant Design](https://ant.design/) puts its CSS variables on its own components, under a class it generates, so there is no bridge file to import. Read the tokens with `theme.useToken()` and set the inputs on a wrapper element instead:
+
+```tsx
+import { theme } from 'antd';
+import type { CSSProperties, ReactNode } from 'react';
+
+export function DatakitTheme({ dark, children }: { dark: boolean; children: ReactNode }) {
+  const { token } = theme.useToken();
+  const style = {
+    '--dk-background': token.colorBgLayout,
+    '--dk-surface': token.colorBgElevated,
+    '--dk-text': token.colorText,
+    '--dk-text-muted': token.colorTextSecondary,
+    '--dk-muted': `color-mix(in srgb, ${token.controlItemBgHover} ${dark ? 75 : 100}%, transparent)`,
+    '--dk-border': token.colorBorder,
+    '--dk-accent': `color-mix(in oklab, ${token.colorPrimary}, ${token.colorTextBase} 6%)`,
+    '--dk-on-accent': token.colorTextLightSolid,
+    '--dk-radius': `${token.borderRadius}px`,
+    '--dk-control-height': `${token.controlHeight}px`,
+  } as CSSProperties;
+
+  return (
+    <div data-dk-theme={dark ? 'dark' : 'light'} style={style}>
+      {children}
+    </div>
+  );
+}
+```
+
+Render it inside your `ConfigProvider`, and pass `dark` from the state that picks the algorithm:
+
+```tsx
+<ConfigProvider theme={{ algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm }}>
+  <DatakitTheme dark={dark}>…</DatakitTheme>
+</ConfigProvider>
+```
+
+- A `Modal` or `Drawer` renders at the end of `<body>`, outside the wrapper. Put another `DatakitTheme` around its content. Popups then open above it, and Escape closes only the popup, without a handler.
+- Under a nested `ConfigProvider` with its own theme, add a `DatakitTheme` too.
+- `colorPrimary` is mixed with 6% `colorTextBase`, and the hover color is 25% more transparent in dark, because antd's default colors have less contrast in these components than WCAG AA asks for. For antd's exact colors, use `token.colorPrimary` and `token.controlItemBgHover`.
+- Check the contrast of your own `colorPrimary`, above all in dark: antd darkens it there, and a color like `#722ed1` ends up too dark for borders and check marks. A higher percentage in `--dk-accent` makes it lighter.
+
+[examples/antd](https://github.com/stefanmilutinovicrs/react-datakit/tree/main/examples/antd) has all of this in one app.
 
 ### Without the theme
 
