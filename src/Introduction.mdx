@@ -1,5 +1,5 @@
 import { Meta, Unstyled } from '@storybook/addon-docs/blocks';
-import demo from '../.github/assets/demo.gif';
+import filterbar from '../.github/assets/filterbar.gif';
 import '../.storybook/introduction.css';
 
 <Meta title="Introduction" />
@@ -8,7 +8,7 @@ import '../.storybook/introduction.css';
   <div className="dk-intro">
     <header className="dk-intro-hero">
       <h1>react-datakit</h1>
-      <p>Headless, accessible React combobox, multi-select, date range picker, filter bar and sparkline components for data-heavy apps: admin panels, dashboards and ERP systems.</p>
+      <p>A headless, accessible, Linear-style filter bar for React that keeps its filters in the URL, plus a combobox, multi-select, date range picker and sparkline, for admin panels and dashboards.</p>
       <code className="dk-intro-install">npm install react-datakit</code>
       <nav className="dk-intro-links" aria-label="Project">
         <a href="https://www.npmjs.com/package/react-datakit" target="_blank" rel="noreferrer">npm</a>
@@ -25,14 +25,20 @@ import '../.storybook/introduction.css';
 
     <img
       className="dk-intro-demo"
-      src={demo}
-      width="740"
-      height="640"
-      alt="A filter row used with the keyboard only: an Assignee combobox searches people and selects Ana Petrović, a Labels multi-select adds frontend and accessibility as removable chips, and a Period date range picker selects a one-week range in its two-month calendar with the arrow keys."
+      src={filterbar}
+      width="960"
+      height="540"
+      alt="A filter bar above a table of issues: a Status filter is added and changed from “is” to “is not”, a Labels filter is added from the keyboard, the filters appear in the URL, and the theme switches between light and dark."
     />
 
     <h2>Components</h2>
     <ul className="dk-intro-cards">
+      <li>
+        <a href="./?path=/docs/components-filterbar--docs" target="_top">
+          <strong>FilterBar</strong>
+          <span>Filters as chips with an editor per field type, kept in the URL.</span>
+        </a>
+      </li>
       <li>
         <a href="./?path=/docs/components-combobox--docs" target="_top">
           <strong>Combobox</strong>
@@ -49,12 +55,6 @@ import '../.storybook/introduction.css';
         <a href="./?path=/docs/components-daterangepicker--docs" target="_top">
           <strong>DateRangePicker</strong>
           <span>Pick a period in a time zone, with presets and two months.</span>
-        </a>
-      </li>
-      <li>
-        <a href="./?path=/docs/components-filterbar--docs" target="_top">
-          <strong>FilterBar</strong>
-          <span>Filters as chips with an editor per field type, kept in the URL.</span>
         </a>
       </li>
       <li>

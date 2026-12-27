@@ -1,7 +1,7 @@
 {
   "name": "react-datakit",
   "version": "0.6.0",
-  "description": "Headless, accessible React components for data-heavy apps: Combobox, MultiSelect, DateRangePicker, FilterBar and Sparkline.",
+  "description": "Headless, accessible React components for data-heavy apps: FilterBar, Combobox, MultiSelect, DateRangePicker and Sparkline.",
   "keywords": [
     "react",
     "react-component",
