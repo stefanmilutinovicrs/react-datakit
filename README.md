@@ -382,7 +382,36 @@ export function IssueTable({ issues }: { issues: Issue[] }) {
 }
 ```
 
-In version 8, use `useReactTable` without `features`, and pass `getCoreRowModel: getCoreRowModel()` and `getFilteredRowModel: getFilteredRowModel()`; the rest of the wiring is the same.
+In version 8, the same example needs these changes:
+
+- **Hook**: `useReactTable` replaces `useTable`.
+- **Features**: there is no `tableFeatures`. Remove `features` and the imports it uses, and pass `getCoreRowModel` and `getFilteredRowModel` to the hook instead.
+- **Columns**: `createColumnHelper` takes only the row type, and the columns are a plain array, without `helper.columns`.
+- **Rendering**: the `flexRender` function replaces `<table.FlexRender>`.
+
+```tsx
+import {
+  createColumnHelper,
+  flexRender,
+  getCoreRowModel,
+  getFilteredRowModel,
+  useReactTable,
+} from '@tanstack/react-table';
+
+const helper = createColumnHelper<Issue>();
+const columns = [
+  // the same columns
+];
+
+const table = useReactTable({
+  getCoreRowModel: getCoreRowModel(),
+  getFilteredRowModel: getFilteredRowModel(),
+  // the same options, without `features`
+});
+
+<th key={header.id}>{flexRender(header.column.columnDef.header, header.getContext())}</th>;
+<td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>;
+```
 
 - **Columns**: every field needs a column with the same id. If the ids differ, map them in `columnIds`, by field key.
 - **Missing column**: `[Table] Column with id 'status' does not exist.` in the console during development means that a field has no column. The table then ignores the filters of that field and shows too many rows.
