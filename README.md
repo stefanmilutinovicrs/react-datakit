@@ -15,6 +15,7 @@ A headless, accessible, Linear-style filter bar for React that keeps its filters
 
 - Searchable selects and date ranges built for thousands of records
 - Keyboard and screen reader support following the WAI-ARIA Authoring Practices
+- Filters your rows, in a plain array or in TanStack Table 8 and 9 (available from 0.7.0)
 - Headless hooks plus an optional theme that your CSS always overrides
 - Takes its colors from shadcn/ui, Radix Themes, MUI or Ant Design, or is styled with Tailwind classes: see [Integrations](https://stefanmilutinovicrs.github.io/react-datakit/?path=/docs/integrations-overview--docs)
 - Typed with generics, SSR-safe, React as the only dependency
@@ -229,6 +230,166 @@ The URL has one `filter` parameter per filter, as `field.op.value`: `?filter=sta
 - **Operators**: each type has built-in operators (`textOperators`, `numberOperators`, …). Pass `operators` on a field to pick, translate or add some, e.g. `{ key: 'isEmpty', label: 'is empty', arity: 'none' }`.
 - **Custom types**: any object of the `FilterField` shape, with an editor in `editors={{ myType: MyEditor }}`. The built-in editors are exported, so you can wrap or replace them.
 - **Texts**: visible texts (field and operator labels, "Clear", "Apply") come from the fields and the parts. Screen reader texts (the toolbar name, chip names, announcements) come from `labels`.
+
+#### Filter your rows
+
+> Available from 0.7.0.
+
+`createRowFilter` applies the filters to a plain array. It knows every built-in operator, has no React, and also runs on the server:
+
+```ts
+// app/issues/issues.ts
+import { createRowFilter } from 'react-datakit/filterbar/match';
+import { dateField, enumField, textField, textOperators, type Filter } from 'react-datakit/filterbar/schema';
+
+export interface Issue {
+  id: number;
+  title: string;
+  status: 'open' | 'done';
+  assignee: { name: string } | null;
+  createdAt: string;
+}
+
+const statuses = [
+  { id: 'open', name: 'Open' },
+  { id: 'done', name: 'Done' },
+];
+
+export const fields = [
+  textField({ key: 'title', label: 'Title' }),
+  enumField({
+    key: 'status',
+    label: 'Status',
+    items: statuses,
+    itemToKey: (s) => s.id,
+    itemToString: (s) => s?.name ?? '',
+  }),
+  textField({
+    key: 'assignee',
+    label: 'Assignee',
+    operators: [...textOperators, { key: 'isEmpty', label: 'is empty', arity: 'none' }],
+  }),
+  dateField({ key: 'created', label: 'Created', timeZone: 'Europe/Belgrade' }),
+];
+export type IssueFilter = Filter<typeof fields>;
+
+export const matchers = {
+  assignee: { isEmpty: (cell: unknown) => cell == null },
+};
+
+const rowFilter = createRowFilter({
+  fields,
+  accessors: {
+    assignee: (issue: Issue) => issue.assignee?.name,
+    created: (issue: Issue) => issue.createdAt,
+  },
+  matchers,
+});
+
+export function filterIssues(issues: Issue[], filters: readonly IssueFilter[]) {
+  return issues.filter(rowFilter(filters));
+}
+```
+
+- **Accessors**: a field reads the property of the row with the same key. Add an accessor when the cell is somewhere else. For `enumField` and `multiEnumField` it returns item keys, not items.
+- **Matchers**: an operator or a field type of your own needs a matcher, by field key and operator key. It gets the cell and the value of the filter.
+- **Empty cells**: negative operators, such as `isNot` and `notContains`, keep rows whose cell is empty. In SQL, `<>` leaves out rows with `NULL`, so a query needs `OR … IS NULL` to give the same rows.
+- **Dates**: set `timeZone` on date fields. Without it, the days start and end in the time zone of the browser or the server that runs the filter, so the same link can give different rows.
+
+#### TanStack Table
+
+> Available from 0.7.0.
+
+`createTableFilters` connects the bar to [TanStack Table](https://tanstack.com/table). It uses the same rules and `matchers` as `createRowFilter`. This is version 9, with the fields from above:
+
+```tsx
+// app/issues/IssueTable.tsx
+'use client';
+
+import {
+  columnFilteringFeature,
+  columnVisibilityFeature,
+  createColumnHelper,
+  createFilteredRowModel,
+  tableFeatures,
+  useTable,
+} from '@tanstack/react-table';
+import { useState } from 'react';
+import { FilterBar } from 'react-datakit/filterbar';
+import { createTableFilters } from 'react-datakit/filterbar/tanstack';
+import { fields, matchers, type Issue, type IssueFilter } from './issues';
+
+const { filterFn, toColumnFilters } = createTableFilters({
+  fields,
+  matchers,
+  columnIds: { created: 'createdAt' },
+});
+
+const features = tableFeatures({
+  columnFilteringFeature,
+  columnVisibilityFeature,
+  filteredRowModel: createFilteredRowModel(),
+});
+
+const helper = createColumnHelper<typeof features, Issue>();
+const columns = helper.columns([
+  helper.accessor('title', { header: 'Title' }),
+  helper.accessor((issue) => issue.assignee?.name, { id: 'assignee', header: 'Assignee' }),
+  helper.accessor('createdAt', { header: 'Created' }),
+  helper.accessor('status', { header: 'Status' }),
+]);
+
+export function IssueTable({ issues }: { issues: Issue[] }) {
+  const [filters, setFilters] = useState<readonly IssueFilter[]>([]);
+  const table = useTable({
+    features,
+    columns,
+    data: issues,
+    defaultColumn: { filterFn },
+    initialState: { columnVisibility: { status: false } },
+    state: { columnFilters: toColumnFilters(filters) },
+  });
+
+  return (
+    <>
+      <FilterBar fields={fields} value={filters} onChange={setFilters} />
+      <table>
+        <thead>
+          {table.getHeaderGroups().map((group) => (
+            <tr key={group.id}>
+              {group.headers.map((header) => (
+                <th key={header.id}>
+                  <table.FlexRender header={header} />
+                </th>
+              ))}
+            </tr>
+          ))}
+        </thead>
+        <tbody>
+          {table.getRowModel().rows.map((row) => (
+            <tr key={row.id}>
+              {row.getVisibleCells().map((cell) => (
+                <td key={cell.id}>
+                  <table.FlexRender cell={cell} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}
+```
+
+In version 8, use `useReactTable` without `features`, and pass `getCoreRowModel: getCoreRowModel()` and `getFilteredRowModel: getFilteredRowModel()`; the rest of the wiring is the same.
+
+- **Columns**: every field needs a column with the same id. If the ids differ, map them in `columnIds`, by field key.
+- **Missing column**: `[Table] Column with id 'status' does not exist.` in the console during development means that a field has no column. The table then ignores the filters of that field and shows too many rows.
+- **Hidden column**: for a field that is only filtered, add a column and hide it with `columnVisibility`, like `status` above.
+- **Filters from the URL**: parse them in `useMemo`, as `IssueFilters` does above. A new array on every render makes the table filter again and go back to the first page.
+- **Direction**: the bar drives the table, not the other way round. Change the filters through the state of the bar. `column.setFilterValue` and `table.setColumnFilters` change neither the bar nor the rows.
+- **Filtering on the server**: you don't need `createTableFilters`. Query with the filters, as `page.tsx` does above, and pass the result to the table as `data`, without `columnFilteringFeature` and `columnFilters`. If the server also splits the rows into pages, go back to the first page when the filters change.
 
 ### Sparkline
 
