@@ -6,6 +6,7 @@ const examples = [
   { name: 'mui', port: 3202 },
   { name: 'antd', port: 3203 },
   { name: 'tailwind', port: 3204 },
+  { name: 'shadcn-table', port: 3205 },
 ];
 
 export default defineConfig({

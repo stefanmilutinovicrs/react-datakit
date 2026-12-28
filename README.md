@@ -300,7 +300,7 @@ export function filterIssues(issues: Issue[], filters: readonly IssueFilter[]) {
 
 > Available from 0.7.0.
 
-`createTableFilters` connects the bar to [TanStack Table](https://tanstack.com/table). It uses the same rules and `matchers` as `createRowFilter`. This is version 9, with the fields from above:
+`createTableFilters` connects the bar to [TanStack Table](https://tanstack.com/table). It uses the same rules and `matchers` as `createRowFilter`. [`examples/shadcn-table`](https://github.com/stefanmilutinovicrs/react-datakit/tree/main/examples/shadcn-table) is a full app with sorting, paging and hidden columns. This is version 9, with the fields from above:
 
 ```tsx
 // app/issues/IssueTable.tsx
@@ -708,6 +708,8 @@ Keep the order of the layers. `datakit` comes after `base`, or Tailwind's reset 
 ```
 
 The two files work in either order. CSS outside a layer still wins over both, and so do Tailwind utilities in `className`.
+
+[`examples/shadcn-table`](https://github.com/stefanmilutinovicrs/react-datakit/tree/main/examples/shadcn-table) has a FilterBar over shadcn's Data Table. It needs 0.7.0.
 
 | Input             | shadcn variable                                            |
 | ----------------- | ---------------------------------------------------------- |
