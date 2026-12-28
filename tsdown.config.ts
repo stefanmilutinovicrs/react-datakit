@@ -16,7 +16,7 @@ const bridges = ['shadcn', 'radix', 'mui'];
 
 const schemaDir = resolve('src/filterbar/schema');
 
-// The client entries import the filter schema as the package's own subpath instead of bundling a
+// The other entries import the filter schema as the package's own subpath instead of bundling a
 // copy, so an app that parses the URL on the server and renders FilterBar ships the schema once.
 const schemaAsPackage = {
   name: 'filterbar-schema-as-package',
@@ -79,5 +79,12 @@ export default defineConfig([
     // directive, and a server component would get a client reference instead of the function.
     // scripts/check-server-entry.ts checks the output.
     entry: { 'filterbar/schema/index': 'src/filterbar/schema/index.ts' },
+  },
+  {
+    ...common,
+    // Also for server code. Built apart from the schema, because a chunk shared by the two would change the
+    // schema's files; it imports the schema as the client entries do.
+    entry: { 'filterbar/match/index': 'src/filterbar/match/index.ts' },
+    plugins: [schemaAsPackage],
   },
 ]);

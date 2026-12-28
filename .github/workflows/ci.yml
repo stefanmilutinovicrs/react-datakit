@@ -32,6 +32,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm run check:package
+      - run: npm run check:types
       - run: npm run size
       - run: npm run build-storybook
       # StackBlitz runs the example from npm; this builds it against the packed local package.

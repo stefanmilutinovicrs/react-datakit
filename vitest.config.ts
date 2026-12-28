@@ -21,13 +21,14 @@ export default defineConfig({
   test: {
     projects: [
       {
-        // The filter schema and the text helpers run in server code, so their tests also run without a DOM.
+        // The filter schema, the row filter and the text helpers run in server code, so their tests also run without a DOM.
         test: {
           name: 'node',
           include: [
             'eslint-rules/**/*.test.js',
             'stylelint-rules/**/*.test.js',
             'src/bridges/bridges.test.ts',
+            'src/filterbar/match/**/*.test.ts',
             'src/filterbar/schema/**/*.test.ts',
             'src/shared/plainSpaces.test.ts',
             'src/sparkline/geometry.test.ts',
