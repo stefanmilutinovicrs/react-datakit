@@ -234,18 +234,24 @@ describe('matchers', () => {
     expect(filter([{ field: 'active', op: 'is', value: false }])(row)).toBe(false);
   });
 
-  it('are asked for in development when a filter has none, and the filter matches no rows', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const unknown = [{ field: 'text', op: 'startsWith', value: 'a' }] as unknown as Filters;
+  describe('that are missing', () => {
+    const filters = [{ field: 'text', op: 'startsWith', value: 'a' }] as unknown as Filters;
     const row: Record<string, unknown> = { text: 'abc' };
-    expect(rowFilter(unknown)(row)).toBe(false);
-    expect(error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('"text.startsWith"'));
-    expect(rowFilter([{ field: 'gone', op: 'is', value: 'a' }] as unknown as Filters)(row)).toBe(false);
-    expect(error).toHaveBeenLastCalledWith(expect.stringContaining('"gone.is"'));
 
-    error.mockClear();
-    vi.stubEnv('NODE_ENV', 'production');
-    expect(rowFilter(unknown)(row)).toBe(false);
-    expect(error).not.toHaveBeenCalled();
+    it('are reported in development, and the filter matches no rows', () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      expect(rowFilter(filters)(row)).toBe(false);
+      expect(error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('"text.startsWith"'));
+      expect(rowFilter([{ field: 'gone', op: 'is', value: 'a' }] as unknown as Filters)(row)).toBe(false);
+      expect(error).toHaveBeenLastCalledWith(expect.stringContaining('"gone.is"'));
+    });
+
+    // In the browser projects Vite has already replaced process.env.NODE_ENV.
+    it.skipIf(typeof window !== 'undefined')('are not reported in production', () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.stubEnv('NODE_ENV', 'production');
+      expect(rowFilter(filters)(row)).toBe(false);
+      expect(error).not.toHaveBeenCalled();
+    });
   });
 });
