@@ -4,4 +4,8 @@ coverage
 .vitest
 package-lock.json
 CHANGELOG.md
+# Files that shadcn's CLI writes, kept as they are
+examples/shadcn-table/src/components/ui
+examples/shadcn-table/src/lib
+examples/shadcn-table/src/index.css
 .changeset/*.md
