@@ -1,3 +1,10 @@
+import {
+  columnFilteringFeature,
+  createFilteredRowModel,
+  tableFeatures,
+  type ColumnDef,
+  type ColumnFiltersState,
+} from '@tanstack/react-table';
 import { Combobox } from 'react-datakit/combobox';
 import { DateRangePicker } from 'react-datakit/daterangepicker';
 import { FilterBar } from 'react-datakit/filterbar';
@@ -9,8 +16,10 @@ import {
   textField,
   textOperators,
 } from 'react-datakit/filterbar/schema';
+import { createTableFilters } from 'react-datakit/filterbar/tanstack';
 import { MultiSelect } from 'react-datakit/multiselect';
 import { Sparkline } from 'react-datakit/sparkline';
+import type { ColumnDef as ColumnDef8, ColumnFiltersState as ColumnFiltersState8 } from 'react-table-8';
 
 interface Account {
   id: number;
@@ -38,6 +47,19 @@ const matchers = { name: { startsWith: (cell: unknown, value: string) => String(
 const accountFilter = createRowFilter({ fields, accessors, matchers });
 // @ts-expect-error: `startsWith` has no matcher
 createRowFilter({ fields, accessors });
+
+const tableFilters = createTableFilters({ fields, columnIds: { revenue: 'mrr' }, matchers });
+// @ts-expect-error: `startsWith` has no matcher
+createTableFilters({ fields });
+export const features = tableFeatures({
+  columnFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
+  filterFns: { filterBar: tableFilters.filterFn },
+});
+export const column9: ColumnDef<typeof features, Account> = { accessorKey: 'name', filterFn: 'filterBar' };
+export const column8: ColumnDef8<Account> = { accessorKey: 'name', filterFn: tableFilters.filterFn };
+export const state9: ColumnFiltersState = tableFilters.toColumnFilters([{ field: 'name', op: 'is', value: 'a' }]);
+export const state8: ColumnFiltersState8 = state9;
 
 export function Accounts({ accounts, query }: { accounts: Account[]; query: string }) {
   const { filters } = filtersFromSearchParams(query, fields);

@@ -14,23 +14,26 @@ const common = {
 // a line in .size-limit.json.
 const bridges = ['shadcn', 'radix', 'mui'];
 
-const schemaDir = resolve('src/filterbar/schema');
+const sharedEntries = ['schema', 'match'].map((name) => ({
+  dir: resolve('src/filterbar', name),
+  id: `react-datakit/filterbar/${name}`,
+}));
 
-// The other entries import the filter schema as the package's own subpath instead of bundling a
-// copy, so an app that parses the URL on the server and renders FilterBar ships the schema once.
-const schemaAsPackage = {
-  name: 'filterbar-schema-as-package',
-  // Before the declaration bundler's resolver, which would inline the schema's types otherwise.
+// The other entries import the filter schema and the row filter as the package's own subpaths instead of
+// bundling a copy, so an app that parses the URL on the server and renders FilterBar ships the schema once.
+const sharedAsPackage = {
+  name: 'filterbar-shared-as-package',
+  // Before the declaration bundler's resolver, which would inline their types otherwise.
   resolveId: {
     order: 'pre' as const,
     handler(source: string, importer: string | undefined) {
       if (!importer || !source.startsWith('.')) return null;
       const from = dirname(resolve(importer));
-      if (from.startsWith(schemaDir)) return null;
       const target = resolve(from, source)
         .replace(/\.ts$/, '')
         .replace(/[\\/]index$/, '');
-      return target === schemaDir ? { id: 'react-datakit/filterbar/schema', external: true } : null;
+      const entry = sharedEntries.find(({ dir }) => dir === target);
+      return entry && !from.startsWith(entry.dir) ? { id: entry.id, external: true } : null;
     },
   },
   // Type-only imports of an external come out as inline `import("./schema")` types that keep the
@@ -38,8 +41,8 @@ const schemaAsPackage = {
   renderChunk(code: string, chunk: { fileName: string }) {
     if (!/\.d\.c?ts$/.test(chunk.fileName)) return null;
     return code.replace(
-      /import\("\.\.?\/(?:filterbar\/)?schema(?:\/index)?"\)/g,
-      'import("react-datakit/filterbar/schema")',
+      /import\("\.\.?\/(?:filterbar\/)?(schema|match)(?:\/index)?"\)/g,
+      'import("react-datakit/filterbar/$1")',
     );
   },
 };
@@ -57,7 +60,7 @@ export default defineConfig([
       'filterbar/index': 'src/filterbar/index.ts',
       'sparkline/index': 'src/sparkline/index.ts',
     },
-    plugins: [schemaAsPackage],
+    plugins: [sharedAsPackage],
     // Components use hooks and browser APIs, so every entry is a client module
     // for React Server Components (Next.js App Router) out of the box.
     banner: { js: '"use client";' },
@@ -85,6 +88,12 @@ export default defineConfig([
     // Also for server code. Built apart from the schema, because a chunk shared by the two would change the
     // schema's files; it imports the schema as the client entries do.
     entry: { 'filterbar/match/index': 'src/filterbar/match/index.ts' },
-    plugins: [schemaAsPackage],
+    plugins: [sharedAsPackage],
+  },
+  {
+    ...common,
+    // On its own for the same reason: with match, the declarations of the two would share a chunk.
+    entry: { 'filterbar/tanstack/index': 'src/filterbar/tanstack/index.ts' },
+    plugins: [sharedAsPackage],
   },
 ]);
