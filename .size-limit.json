@@ -40,6 +40,13 @@
     "limit": "750 B"
   },
   {
+    "name": "react-datakit/filterbar/tanstack (ESM, without the schema and match)",
+    "path": "dist/filterbar/tanstack/index.js",
+    "import": "{ createTableFilters }",
+    "ignore": ["react-datakit/filterbar/schema", "react-datakit/filterbar/match"],
+    "limit": "350 B"
+  },
+  {
     "name": "react-datakit/filterbar (ESM)",
     "path": "dist/filterbar/index.js",
     "import": "{ FilterBar }",

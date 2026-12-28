@@ -10,6 +10,7 @@ const schema = 'react-datakit/filterbar/schema';
 const serverEntries: { dir: string; imports: string[] }[] = [
   { dir: 'dist/filterbar/schema/', imports: [] },
   { dir: 'dist/filterbar/match/', imports: [schema] },
+  { dir: 'dist/filterbar/tanstack/', imports: ['react-datakit/filterbar/match'] },
 ];
 const serverFiles = serverEntries.flatMap(({ dir, imports }) =>
   ['index.js', 'index.cjs'].map((name) => ({ file: dir + name, allowed: imports })),
@@ -32,6 +33,12 @@ for (const file of otherFiles)
   if (readFileSync(file, 'utf8').includes(schemaOnly)) problems.push(`${file} bundles a copy of the filter schema`);
 for (const file of ['dist/filterbar/index.js', 'dist/filterbar/index.cjs'])
   if (!readFileSync(file, 'utf8').includes(schema)) problems.push(`${file} does not import ${schema}`);
+
+// The adapter only describes the parts of TanStack Table it needs; types imported from it would break every
+// app that doesn't have it installed.
+const typeFiles = readdirSync('dist', { recursive: true, encoding: 'utf8' }).filter((file) => /\.d\.c?ts$/.test(file));
+for (const file of typeFiles)
+  if (/tanstack/i.test(readFileSync(join('dist', file), 'utf8'))) problems.push(`dist/${file} mentions TanStack`);
 
 if (problems.length > 0) {
   console.error(`Server entry check failed:\n  ${problems.join('\n  ')}`);
