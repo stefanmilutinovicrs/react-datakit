@@ -39,6 +39,7 @@
     "examples/issue-tracker/*.ts",
     "examples/tailwind/src",
     "test/examples",
+    "test/types",
     "eslint.config.js"
   ]
 }

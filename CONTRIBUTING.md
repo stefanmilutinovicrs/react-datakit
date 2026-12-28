@@ -132,6 +132,7 @@ npm run typecheck
 npm run test:all-browsers
 npm run build
 npm run check:package
+npm run check:types
 npm run size
 npm run build-storybook
 npm run check:examples
@@ -143,6 +144,8 @@ npm run test:next
 `npm test` runs the tests in Chromium only, which is enough while you work.
 
 On Windows, a WebKit test sometimes fails with `locator.click: Timeout … exceeded` at `waiting for element to be visible, enabled and stable`, often for several tests in the same file. Playwright's WebKit on Windows can stop rendering a page for up to a minute; this isn't a bug in the components or the tests, and CI, which runs on Linux, doesn't hit it. Run the file again, for example `npx vitest run --project webkit src/combobox`.
+
+`npm run check:types` checks the built declarations and `test/types/consumer.tsx` with TypeScript 5.4, the oldest version the README promises. It runs without `skipLibCheck`, so an error inside our own `.d.ts` files fails too. Run `npm run build` first.
 
 `npm run test:visual` compares screenshots of the default theme with the ones in `src/styles/screenshots/`. Screenshots depend on the OS, so they are always taken on Linux, in the Playwright Docker image that matches the installed Playwright; you need [Docker](https://docs.docker.com/get-started/get-docker/) running. After a change to the theme, run `npm run test:visual:update` and commit the new screenshots. Without Docker, push your change: when the CI job fails, its `visual-diffs` artifact holds the new screenshots (`<name>-actual.png`, or `<name>-reference.png` for a new one) to commit as `src/styles/screenshots/<name>.png`.
 

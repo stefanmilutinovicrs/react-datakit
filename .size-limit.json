@@ -33,6 +33,13 @@
     "limit": "2.7 kB"
   },
   {
+    "name": "react-datakit/filterbar/match (ESM, without the schema)",
+    "path": "dist/filterbar/match/index.js",
+    "import": "{ createRowFilter }",
+    "ignore": ["react-datakit/filterbar/schema"],
+    "limit": "750 B"
+  },
+  {
     "name": "react-datakit/filterbar (ESM)",
     "path": "dist/filterbar/index.js",
     "import": "{ FilterBar }",
