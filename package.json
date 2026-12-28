@@ -20,6 +20,7 @@
     "calendar",
     "filters",
     "data-table",
+    "tanstack-table",
     "sparkline",
     "nextjs",
     "tailwind",

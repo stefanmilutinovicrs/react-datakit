@@ -1,5 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useMemo, useState, type CSSProperties } from 'react';
+import {
+  columnFilteringFeature,
+  createColumnHelper,
+  createFilteredRowModel,
+  createPaginatedRowModel,
+  createSortedRowModel,
+  rowPaginationFeature,
+  rowSortingFeature,
+  sortFn_text,
+  tableFeatures,
+  useTable,
+} from '@tanstack/react-table';
+import { useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   FilterBar,
   dateField,
@@ -16,6 +28,8 @@ import {
   type FilterEditorProps,
   type FilterField,
 } from './index';
+import { createRowFilter } from './match';
+import { createTableFilters } from './tanstack';
 
 const statuses = [
   { id: 'backlog', name: 'Backlog' },
@@ -372,6 +386,249 @@ export const Localised: Story = {
       <FilterBar.Add />
     </FilterBar>
   ),
+};
+
+interface Issue {
+  id: number;
+  title: string;
+  status: string;
+  assignee: { name: string } | null;
+  estimate: number | null;
+  createdAt: string;
+}
+
+const [ana, bojan, cvijeta] = [{ name: 'Ana Petrović' }, { name: 'Bojan Ilić' }, { name: 'Cvijeta Marić' }];
+const issues: Issue[] = [
+  { id: 1, title: 'Checkout fails', status: 'open', assignee: ana, estimate: 5, createdAt: '2026-03-02' },
+  { id: 2, title: 'Slow search', status: 'in-review', assignee: bojan, estimate: 3, createdAt: '2026-03-04' },
+  { id: 3, title: 'Export to CSV', status: 'backlog', assignee: null, estimate: null, createdAt: '2026-03-05' },
+  { id: 4, title: 'Broken avatar', status: 'done', assignee: cvijeta, estimate: 1, createdAt: '2026-03-09' },
+  { id: 5, title: 'Search ignores accents', status: 'open', assignee: null, estimate: 2, createdAt: '2026-03-11' },
+  { id: 6, title: 'Invite by email', status: 'backlog', assignee: ana, estimate: 8, createdAt: '2026-03-12' },
+  { id: 7, title: 'Wrong currency', status: 'open', assignee: bojan, estimate: 3, createdAt: '2026-03-16' },
+  { id: 8, title: 'Session expires early', status: 'done', assignee: ana, estimate: 5, createdAt: '2026-03-18' },
+  { id: 9, title: 'Search in comments', status: 'open', assignee: cvijeta, estimate: 13, createdAt: '2026-03-20' },
+  { id: 10, title: 'Print an invoice', status: 'backlog', assignee: null, estimate: null, createdAt: '2026-03-23' },
+  { id: 11, title: 'Duplicate emails', status: 'in-review', assignee: bojan, estimate: 2, createdAt: '2026-03-25' },
+  { id: 12, title: 'Empty state for search', status: 'open', assignee: ana, estimate: 1, createdAt: '2026-03-27' },
+];
+
+const rowFields = [
+  textField({ key: 'title', label: 'Title' }),
+  enumField({ key: 'status', label: 'Status', items: statuses, itemToKey: (s) => s.id, ...byName }),
+  textField({
+    key: 'assignee',
+    label: 'Assignee',
+    operators: [...textOperators, { key: 'isEmpty', label: 'is empty', arity: 'none' }],
+  }),
+  numberField({ key: 'estimate', label: 'Estimate', integer: true, min: 0 }),
+  dateField({ key: 'created', label: 'Created', timeZone: 'Europe/Belgrade' }),
+];
+type RowFilter = Filter<typeof rowFields>;
+
+const rowMatchers = { assignee: { isEmpty: (cell: unknown) => cell == null } };
+const statusName = (id: string) => statuses.find((status) => status.id === id)?.name;
+
+const cellStyle: CSSProperties = {
+  padding: 8,
+  borderTop: '1px solid var(--dk-color-border)',
+  textAlign: 'start',
+  whiteSpace: 'nowrap',
+};
+
+function IssueTable({ count, children }: { count: number; children: ReactNode }) {
+  const captionId = useId();
+  return (
+    <>
+      <p role="status" style={{ margin: 0 }}>
+        {count} of {issues.length} issues
+      </p>
+      <div role="region" aria-labelledby={captionId} tabIndex={0} style={{ overflowX: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <caption id={captionId} style={{ padding: 8, fontWeight: 600, textAlign: 'start' }}>
+            Issues
+          </caption>
+          {children}
+        </table>
+      </div>
+    </>
+  );
+}
+
+const rowFilter = createRowFilter({
+  fields: rowFields,
+  accessors: {
+    assignee: (issue: Issue) => issue.assignee?.name,
+    created: (issue: Issue) => issue.createdAt,
+  },
+  matchers: rowMatchers,
+});
+
+export const PlainTable: Story = {
+  name: 'Filter rows: a plain table',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '**Available from 0.7.0.** `createRowFilter` from `react-datakit/filterbar/match` filters a plain array. Assignee and Created are read through `accessors`, and the operator "is empty" has its own rule in `matchers`. Negative operators keep rows with an empty cell: "Assignee is not Ana Petrović" also shows issues without an assignee.',
+      },
+    },
+  },
+  render: function PlainTableStory() {
+    const [filters, setFilters] = useState<readonly RowFilter[]>([{ field: 'assignee', op: 'isEmpty' }]);
+    const rows = issues.filter(rowFilter(filters));
+    return (
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }}>
+        <FilterBar fields={rowFields} value={filters} onChange={setFilters} />
+        <IssueTable count={rows.length}>
+          <thead>
+            <tr>
+              {['Title', 'Status', 'Assignee', 'Estimate', 'Created'].map((header) => (
+                <th key={header} scope="col" style={cellStyle}>
+                  {header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((issue) => (
+              <tr key={issue.id}>
+                <td style={cellStyle}>{issue.title}</td>
+                <td style={cellStyle}>{statusName(issue.status)}</td>
+                <td style={cellStyle}>{issue.assignee?.name}</td>
+                <td style={cellStyle}>{issue.estimate}</td>
+                <td style={cellStyle}>{issue.createdAt}</td>
+              </tr>
+            ))}
+          </tbody>
+        </IssueTable>
+      </div>
+    );
+  },
+};
+
+const tableFilters = createTableFilters({
+  fields: rowFields,
+  matchers: rowMatchers,
+  columnIds: { created: 'createdAt' },
+});
+
+const features = tableFeatures({
+  columnFilteringFeature,
+  rowSortingFeature,
+  rowPaginationFeature,
+  filteredRowModel: createFilteredRowModel(),
+  sortedRowModel: createSortedRowModel(),
+  paginatedRowModel: createPaginatedRowModel(),
+});
+
+const helper = createColumnHelper<typeof features, Issue>();
+const columns = helper.columns([
+  helper.accessor('title', { header: 'Title', sortFn: sortFn_text }),
+  helper.accessor('status', { header: 'Status', sortFn: sortFn_text, cell: (cell) => statusName(cell.getValue()) }),
+  helper.accessor((issue) => issue.assignee?.name, {
+    id: 'assignee',
+    header: 'Assignee',
+    sortFn: sortFn_text,
+    sortUndefined: 'last',
+  }),
+  helper.accessor((issue) => issue.estimate ?? undefined, {
+    id: 'estimate',
+    header: 'Estimate',
+    sortUndefined: 'last',
+  }),
+  helper.accessor('createdAt', { header: 'Created', sortFn: sortFn_text }),
+]);
+
+const sortButtonStyle: CSSProperties = {
+  padding: 0,
+  border: 0,
+  background: 'none',
+  color: 'inherit',
+  font: 'inherit',
+  cursor: 'pointer',
+};
+const ariaSort = { asc: 'ascending', desc: 'descending' } as const;
+
+export const TanStackTable: Story = {
+  name: 'Filter rows: TanStack Table',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '**Available from 0.7.0.** `createTableFilters` from `react-datakit/filterbar/tanstack` connects the bar to TanStack Table 9, here with sorting and paging. The bar drives the table: its value becomes the `columnFilters` state. The Created field reads the column `createdAt` through `columnIds`. A change of the filters goes back to the first page.',
+      },
+    },
+  },
+  render: function TanStackTableStory() {
+    const [filters, setFilters] = useState<readonly RowFilter[]>([{ field: 'status', op: 'isNot', value: 'done' }]);
+    const table = useTable({
+      features,
+      columns,
+      data: issues,
+      defaultColumn: { filterFn: tableFilters.filterFn },
+      initialState: { pagination: { pageIndex: 0, pageSize: 5 } },
+      state: { columnFilters: tableFilters.toColumnFilters(filters) },
+    });
+    return (
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }}>
+        <FilterBar fields={rowFields} value={filters} onChange={setFilters} />
+        <IssueTable count={table.getFilteredRowModel().rows.length}>
+          <thead>
+            {table.getHeaderGroups().map((group) => (
+              <tr key={group.id}>
+                {group.headers.map((header) => {
+                  const sorted = header.column.getIsSorted();
+                  return (
+                    <th key={header.id} scope="col" aria-sort={sorted ? ariaSort[sorted] : undefined} style={cellStyle}>
+                      <button type="button" style={sortButtonStyle} onClick={header.column.getToggleSortingHandler()}>
+                        <table.FlexRender header={header} />
+                        <span aria-hidden="true">{sorted ? (sorted === 'asc' ? ' ↑' : ' ↓') : ' ↕'}</span>
+                      </button>
+                    </th>
+                  );
+                })}
+              </tr>
+            ))}
+          </thead>
+          <tbody>
+            {table.getRowModel().rows.map((row) => (
+              <tr key={row.id}>
+                {row.getAllCells().map((cell) => (
+                  <td key={cell.id} style={cellStyle}>
+                    <table.FlexRender cell={cell} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </IssueTable>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <button
+            type="button"
+            disabled={!table.getCanPreviousPage()}
+            onClick={() => {
+              table.previousPage();
+            }}
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            disabled={!table.getCanNextPage()}
+            onClick={() => {
+              table.nextPage();
+            }}
+          >
+            Next
+          </button>
+          <span>
+            Page {table.state.pagination.pageIndex + 1} of {Math.max(table.getPageCount(), 1)}
+          </span>
+        </div>
+      </div>
+    );
+  },
 };
 
 const customTheme = { '--dk-accent': '#be185d', '--dk-radius': '999px' } as CSSProperties;
