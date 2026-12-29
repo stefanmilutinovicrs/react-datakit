@@ -37,6 +37,10 @@
     "url": "https://github.com/stefanmilutinovicrs/react-datakit/issues"
   },
   "homepage": "https://stefanmilutinovicrs.github.io/react-datakit/",
+  "funding": {
+    "type": "github",
+    "url": "https://github.com/sponsors/stefanmilutinovicrs"
+  },
   "type": "module",
   "sideEffects": [
     "**/*.css"

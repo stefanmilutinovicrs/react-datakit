@@ -954,6 +954,7 @@ If you style everything yourself, for example [with Tailwind](#use-with-tailwind
 - We welcome issues and pull requests!
 - Ask questions in [GitHub Discussions](https://github.com/stefanmilutinovicrs/react-datakit/discussions)
 - See [CONTRIBUTING.md](https://github.com/stefanmilutinovicrs/react-datakit/blob/main/CONTRIBUTING.md) for setup instructions
+- If react-datakit saves you time, you can [sponsor its development](https://github.com/sponsors/stefanmilutinovicrs)
 
 ## License
 
