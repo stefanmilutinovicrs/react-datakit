@@ -4,6 +4,7 @@
 <a href="https://www.npmjs.com/package/react-datakit"><img src="https://img.shields.io/npm/v/react-datakit.svg" alt="npm version" /></a>
 <a href="https://bundlejs.com/?q=react-datakit&config=%7B%22esbuild%22%3A%7B%22external%22%3A%5B%22react%22%2C%22react-dom%22%5D%7D%7D"><img src="https://deno.bundlejs.com/?q=react-datakit&config={%22esbuild%22:{%22external%22:[%22react%22,%22react-dom%22]}}&badge=detailed" alt="Bundle size" /></a>
 <a href="https://github.com/stefanmilutinovicrs/react-datakit/blob/main/LICENSE"><img src="https://img.shields.io/npm/l/react-datakit.svg" alt="MIT license" /></a>
+<a href="https://github.com/sponsors/stefanmilutinovicrs"><img src="https://img.shields.io/badge/sponsor-%E2%99%A5-ea4aaa" alt="Sponsor react-datakit on GitHub" /></a>
 
 </div>
 
@@ -15,7 +16,7 @@ A headless, accessible, Linear-style filter bar for React that keeps its filters
 
 - Searchable selects and date ranges built for thousands of records
 - Keyboard and screen reader support following the WAI-ARIA Authoring Practices
-- Filters your rows, in a plain array or in TanStack Table 8 and 9 (available from 0.7.0)
+- Filters your rows, in a plain array or in TanStack Table 8 and 9
 - Headless hooks plus an optional theme that your CSS always overrides
 - Takes its colors from shadcn/ui, Radix Themes, MUI or Ant Design, or is styled with Tailwind classes: see [Integrations](https://stefanmilutinovicrs.github.io/react-datakit/?path=/docs/integrations-overview--docs)
 - Typed with generics, SSR-safe, React as the only dependency
@@ -233,8 +234,6 @@ The URL has one `filter` parameter per filter, as `field.op.value`: `?filter=sta
 
 #### Filter your rows
 
-> Available from 0.7.0.
-
 `createRowFilter` applies the filters to a plain array. It knows every built-in operator, has no React, and also runs on the server:
 
 ```ts
@@ -297,8 +296,6 @@ export function filterIssues(issues: Issue[], filters: readonly IssueFilter[]) {
 - **Dates**: set `timeZone` on date fields. Without it, the days start and end in the time zone of the browser or the server that runs the filter, so the same link can give different rows.
 
 #### TanStack Table
-
-> Available from 0.7.0.
 
 `createTableFilters` connects the bar to [TanStack Table](https://tanstack.com/table). It uses the same rules and `matchers` as `createRowFilter`. [`examples/shadcn-table`](https://github.com/stefanmilutinovicrs/react-datakit/tree/main/examples/shadcn-table) is a full app with sorting, paging and hidden columns. This is version 9, with the fields from above:
 
@@ -709,7 +706,7 @@ Keep the order of the layers. `datakit` comes after `base`, or Tailwind's reset 
 
 The two files work in either order. CSS outside a layer still wins over both, and so do Tailwind utilities in `className`.
 
-[`examples/shadcn-table`](https://github.com/stefanmilutinovicrs/react-datakit/tree/main/examples/shadcn-table) has a FilterBar over shadcn's Data Table. It needs 0.7.0.
+[`examples/shadcn-table`](https://github.com/stefanmilutinovicrs/react-datakit/tree/main/examples/shadcn-table) has a FilterBar over shadcn's Data Table.
 
 | Input             | shadcn variable                                            |
 | ----------------- | ---------------------------------------------------------- |
@@ -954,7 +951,10 @@ If you style everything yourself, for example [with Tailwind](#use-with-tailwind
 - We welcome issues and pull requests!
 - Ask questions in [GitHub Discussions](https://github.com/stefanmilutinovicrs/react-datakit/discussions)
 - See [CONTRIBUTING.md](https://github.com/stefanmilutinovicrs/react-datakit/blob/main/CONTRIBUTING.md) for setup instructions
-- If react-datakit saves you time, you can [sponsor its development](https://github.com/sponsors/stefanmilutinovicrs)
+
+## Support the project
+
+react-datakit is free and MIT licensed. If it saves you or your team time, you can [sponsor its development on GitHub](https://github.com/sponsors/stefanmilutinovicrs).
 
 ## License
 
