@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Combobox } from '../combobox';
@@ -483,8 +483,12 @@ describe('theme', () => {
 
   it.skipIf(server.browser === 'webkit')("forced colors keep today's dot visible at both ends of a range", async () => {
     await emulateMedia({ forcedColors: 'active' });
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
+    // Over midnight, the picker and the test would see different todays.
+    const today = new Date('2026-03-18T00:00:00Z');
+    vi.useFakeTimers({ toFake: ['Date'], now: today });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const daysFromToday = (days: number) => new Date(today.getTime() + days * 86_400_000);
     const date = today.toISOString().slice(0, 10);
     const systemColor = (name: string) => {

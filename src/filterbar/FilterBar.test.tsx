@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import '../styles/theme.css';
@@ -754,6 +754,14 @@ const marchValue = () => page.getByRole('button', { name: /^Created is between M
 const dayIn = (timeZone: string) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date());
 
 describe('date editor', () => {
+  // A run over midnight would see two todays. At this time UTC and Belgrade are on different days.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-03-18T23:30:00Z') });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('is the DateRangePicker trigger, named after the filter', async () => {
     await renderBar({ defaultValue: [created()] });
     const value = marchValue();
