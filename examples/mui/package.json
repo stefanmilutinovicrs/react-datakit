@@ -15,7 +15,7 @@
     "@emotion/styled": "^11.14.1",
     "@mui/material": "^9.6.0",
     "react": "^19.3.1",
-    "react-datakit": "^0.6.0",
+    "react-datakit": "^0.7.0",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {

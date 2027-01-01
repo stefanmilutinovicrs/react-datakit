@@ -18,7 +18,7 @@
     "cn": "^0.5.2",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
-    "react-datakit": "^0.6.0",
+    "react-datakit": "^0.7.0",
     "react-dom": "^19.3.1",
     "shadcn": "^4.24.1",
     "tw-animate-css": "^1.5.0"
