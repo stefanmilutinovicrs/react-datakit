@@ -470,7 +470,7 @@ export const PlainTable: Story = {
     docs: {
       description: {
         story:
-          '**Available from 0.7.0.** `createRowFilter` from `react-datakit/filterbar/match` filters a plain array. Assignee and Created are read through `accessors`, and the operator "is empty" has its own rule in `matchers`. Negative operators keep rows with an empty cell: "Assignee is not Ana Petrović" also shows issues without an assignee.',
+          '`createRowFilter` from `react-datakit/filterbar/match` filters a plain array. Assignee and Created are read through `accessors`, and the operator "is empty" has its own rule in `matchers`. Negative operators keep rows with an empty cell: "Assignee is not Ana Petrović" also shows issues without an assignee.',
       },
     },
   },
@@ -556,7 +556,7 @@ export const TanStackTable: Story = {
     docs: {
       description: {
         story:
-          '**Available from 0.7.0.** `createTableFilters` from `react-datakit/filterbar/tanstack` connects the bar to TanStack Table 9, here with sorting and paging. The bar drives the table: its value becomes the `columnFilters` state. The Created field reads the column `createdAt` through `columnIds`. A change of the filters goes back to the first page.',
+          '`createTableFilters` from `react-datakit/filterbar/tanstack` connects the bar to TanStack Table 9, here with sorting and paging. The bar drives the table: its value becomes the `columnFilters` state. The Created field reads the column `createdAt` through `columnIds`. A change of the filters goes back to the first page.',
       },
     },
   },
