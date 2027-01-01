@@ -1,5 +1,13 @@
 # react-datakit
 
+## 0.7.0
+
+### Minor Changes
+
+- [#49](https://github.com/stefanmilutinovicrs/react-datakit/pull/49) [`3bf1fe6`](https://github.com/stefanmilutinovicrs/react-datakit/commit/3bf1fe61c54c6e83f253951c4783240c77af03cd) Thanks [@stefanmilutinovicrs](https://github.com/stefanmilutinovicrs)! - New `react-datakit/filterbar/match`: `createRowFilter({ fields })` filters any array of rows by the FilterBar's filters, with rules for every built-in operator, `matchers` for your own operators and field types, and `accessors` for cells that aren't a property of the row. It has no React and no `"use client"`, so it also runs on the server.
+
+- [#51](https://github.com/stefanmilutinovicrs/react-datakit/pull/51) [`8069f51`](https://github.com/stefanmilutinovicrs/react-datakit/commit/8069f51bd2baee3f5f1be33b7344b6a877bf0dc3) Thanks [@stefanmilutinovicrs](https://github.com/stefanmilutinovicrs)! - New `react-datakit/filterbar/tanstack`: `createTableFilters({ fields })` connects the FilterBar to TanStack Table 8 and 9. It gives a `filterFn` for the columns and `toColumnFilters`, which turns the filters into the table's `columnFilters` state, also with several filters of one field. It uses the rules, `matchers` and types of `createRowFilter`, and adds no dependency on TanStack Table.
+
 ## 0.6.0
 
 ### Minor Changes
