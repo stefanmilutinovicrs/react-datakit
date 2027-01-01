@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { page, server, userEvent } from 'vitest/browser';
 import { render, renderHook } from 'vitest-browser-react';
 import '../styles/theme.css';
@@ -67,6 +67,14 @@ async function openWith(props: TestProps = {}) {
 }
 
 describe('DateRangePicker', () => {
+  // On the 1st, 7th and 30th two presets are the same range, and a run over midnight sees two todays.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-03-18T12:00:00Z') });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('passes no hook option to the DOM', async () => {
     await expectNoOptionsOnDom(async () => {
       await render(
@@ -461,6 +469,13 @@ describe('DateRangePicker', () => {
       await openWith({ closeOnSelect: false });
       await userEvent.keyboard('{Enter}{Enter}');
       expect(pressed()).toEqual(['Today']);
+      await expect.element(presets()).not.toHaveAttribute('data-custom');
+    });
+
+    it('marks every preset that matches the value', async () => {
+      vi.setSystemTime(new Date('2026-04-01T12:00:00Z'));
+      await openWith({ defaultValue: range(d(2026, 4, 1), d(2026, 4, 1)) });
+      expect(pressed()).toEqual(['Today', 'This month']);
       await expect.element(presets()).not.toHaveAttribute('data-custom');
     });
 
