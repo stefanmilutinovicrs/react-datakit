@@ -417,6 +417,8 @@ const table = useReactTable({
 - **Direction**: the bar drives the table, not the other way round. Change the filters through the state of the bar. `column.setFilterValue` and `table.setColumnFilters` change neither the bar nor the rows.
 - **Filtering on the server**: you don't need `createTableFilters`. Query with the filters, as `page.tsx` does above, and pass the result to the table as `data`, without `columnFilteringFeature` and `columnFilters`. If the server also splits the rows into pages, go back to the first page when the filters change.
 
+<a href="https://stackblitz.com/github/stefanmilutinovicrs/react-datakit/tree/main/examples/shadcn-table"><img src="https://developer.stackblitz.com/img/open_in_stackblitz.svg" height="32" alt="Open the shadcn/ui Data Table example in StackBlitz" /></a>
+
 ### Sparkline
 
 Sparkline is a small chart in plain SVG, with no chart library, for table cells and KPI cards. It renders the same markup on the server and in the browser: no measuring, no `ResizeObserver`, no ids. The viewBox stretches to whatever size CSS gives it, and lines and markers keep their width.
@@ -707,6 +709,8 @@ Keep the order of the layers. `datakit` comes after `base`, or Tailwind's reset 
 The two files work in either order. CSS outside a layer still wins over both, and so do Tailwind utilities in `className`.
 
 [`examples/shadcn-table`](https://github.com/stefanmilutinovicrs/react-datakit/tree/main/examples/shadcn-table) has a FilterBar over shadcn's Data Table.
+
+<a href="https://stackblitz.com/github/stefanmilutinovicrs/react-datakit/tree/main/examples/shadcn-table"><img src="https://developer.stackblitz.com/img/open_in_stackblitz.svg" height="32" alt="Open the shadcn/ui Data Table example in StackBlitz" /></a>
 
 | Input             | shadcn variable                                            |
 | ----------------- | ---------------------------------------------------------- |
