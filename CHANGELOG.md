@@ -1,5 +1,28 @@
 # react-datakit
 
+## 0.7.1
+
+### Patch Changes
+
+- [#61](https://github.com/stefanmilutinovicrs/react-datakit/pull/61) [`4e8393a`](https://github.com/stefanmilutinovicrs/react-datakit/commit/4e8393ad1b06ad0f4060ee6a5ae40071b46a2616) Thanks [@stefanmilutinovicrs](https://github.com/stefanmilutinovicrs)! - - MultiSelect: "… removed" is no longer announced again after the list opens and closes, when the option may already be selected again.
+  - FilterBar schema: `validateFilter` and `filtersToSearchParams` no longer throw on a value of the wrong type, such as a number in a text field or `null` in a date field. `validateFilter` returns an `invalid` issue, and `filtersToSearchParams` leaves the filter out. An enum key that isn't a string is now `invalid` instead of `unknown-item`.
+  - `createRowFilter` and `createTableFilters`: a filter with such a value, or with a date that doesn't exist, no longer throws. It matches no rows, and is reported in development.
+
+- [#60](https://github.com/stefanmilutinovicrs/react-datakit/pull/60) [`29dd836`](https://github.com/stefanmilutinovicrs/react-datakit/commit/29dd8363e4bcf79f344c89277bf0387a833f2135) Thanks [@stefanmilutinovicrs](https://github.com/stefanmilutinovicrs)! - Five fixes in FilterBar:
+  
+  - When `value` changes from outside while an editor or an operator menu is open and its filter is no longer there, the popup closes. Before, what was typed could be written into another filter.
+  - A message from a date field's `validate` is now shown in the calendar dialog and announced; the dialog stays open. An enum field's message is shown too.
+  - The options of an enum editor stay visible while its dialog is open, also when focus leaves the search input.
+  - Text with a thousands separator, such as `1,000`, is now an error in the number editor instead of the number 1. `1,5` and `0,125` are still decimals. `1,125` is an error too, because it looks the same as a thousand: write `1,1250`.
+  - Clicking the operator of a new filter opens its menu instead of removing the filter. With the keyboard, Alt+ArrowUp (Option+Up on macOS) in the value editor of a new filter does the same while nothing is typed.
+
+- [#58](https://github.com/stefanmilutinovicrs/react-datakit/pull/58) [`e9f1687`](https://github.com/stefanmilutinovicrs/react-datakit/commit/e9f16870c3d862b06c2352e62e928619907ef7ba) Thanks [@stefanmilutinovicrs](https://github.com/stefanmilutinovicrs)! - Four fixes:
+  
+  - All components: a `ref` callback that returns a cleanup function (React 19) now gets its cleanup called on unmount, instead of a call with `null`.
+  - DateRangePicker and FilterBar: a date in a time zone that skipped that day or its midnight, such as `2011-12-30` in `Pacific/Apia`, no longer throws. A skipped day matches no rows and can't be picked on its own.
+  - Combobox, MultiSelect and FilterBar: keys that belong to an input method, such as the Enter that confirms Japanese, Chinese or Korean text, no longer select an option, apply a filter or close a popup.
+  - DateRangePicker: a preset that lies completely outside `minDate` and `maxDate` is now disabled. Before, it selected the limit itself, so "Last month" could select today.
+
 ## 0.7.0
 
 ### Minor Changes
