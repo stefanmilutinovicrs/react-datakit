@@ -1261,7 +1261,6 @@ describe('date editor', () => {
       await expect.element(dialog()).toHaveAccessibleDescription('Too far back');
       await expectFocus({ element: () => day('2026-03-05') });
       expect(onChange).not.toHaveBeenCalled();
-      await expectNoA11yViolations(toolbar().element());
 
       await userEvent.click(day('2026-03-11'));
       await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
@@ -1269,6 +1268,15 @@ describe('date editor', () => {
       expect(onChange).toHaveBeenCalledExactlyOnceWith([created({ start: '2026-03-11', end: '2026-03-12' })]);
       await expect.element(dialog()).not.toBeInTheDocument();
       await expect.poll(() => focused()?.getAttribute('data-dk-part')).toBe('filterbar-value');
+    });
+
+    // Skipped for the Firefox crash described at "passes axe with the menu and each editor open".
+    it.skipIf(server.browser === 'firefox')('passes axe with the message shown', async () => {
+      await open();
+      await userEvent.click(day('2026-03-02'));
+      await userEvent.click(day('2026-03-05'));
+      await expect.element(dialog().getByRole('alert')).toBeVisible();
+      await expectNoA11yViolations(toolbar().element());
     });
 
     it('announces the same message again for the next failed range, also with the keyboard', async () => {
