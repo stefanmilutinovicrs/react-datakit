@@ -10,6 +10,7 @@ import {
   type FilterDateRange,
   type FilterField,
 } from '../schema';
+import { wrongValues } from '../../test/wrongValues';
 import { createRowFilter } from './index';
 
 const options = {
@@ -200,6 +201,52 @@ describe('rows', () => {
         { field: 'revenue', op: 'lt', value: 25 },
       ]),
     ).toEqual(['Northwind']);
+  });
+});
+
+describe('a value of the wrong type', () => {
+  const all = [...fields, dateField({ key: 'date', label: 'Date', timeZone: 'UTC' })];
+  const filterAll = createRowFilter({ fields: all });
+  const cells = [null, undefined, '', 'a', 1, '2026-03-05', new Date(0), ['1', '2'], {}];
+
+  it.each(
+    all.flatMap((field) => field.operators.map(({ key, arity }) => [field.key, key, arity, field.type] as const)),
+  )('matches no rows and is reported: %s.%s', (field, op, arity, type) => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const values = wrongValues(type, arity);
+    for (const value of values) {
+      const filter = { field, op, value } as never;
+      const test = filterAll([filter]) as (row: unknown) => boolean;
+      for (const cell of cells) expect(test({ [field]: cell }), JSON.stringify(value)).toBe(false);
+    }
+    expect(error).toHaveBeenCalledTimes(values.length);
+    expect(error).toHaveBeenLastCalledWith(expect.stringContaining(`invalid value for the filter "${field}.${op}"`));
+  });
+
+  it('matches no rows for a date that does not exist', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const value = { start: '2026-02-30', end: '2026-03-01' };
+    for (const op of ['between', 'notBetween'] as const)
+      expect(filterAll([{ field: 'date', op, value }])({ date: '2026-03-01' } as never)).toBe(false);
+  });
+
+  it('does not reach a custom matcher', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const startsWith = vi.fn((cell: unknown, value: string) => String(cell).startsWith(value.trim()));
+    const custom = [
+      textField({ key: 'text', label: 'Text', operators: [{ key: 'startsWith', label: 'starts with' }] }),
+    ] as const;
+    const test = createRowFilter({ fields: custom, matchers: { text: { startsWith } } });
+    expect(test([{ field: 'text', op: 'startsWith', value: 5 as never }])({ text: '5' })).toBe(false);
+    expect(startsWith).not.toHaveBeenCalled();
+    expect(test([{ field: 'text', op: 'startsWith', value: 'a' }])({ text: 'abc' })).toBe(true);
+  });
+
+  it('leaves values that are only outside the rules of the field to the operator', () => {
+    const limited = createRowFilter({ fields: [numberField({ key: 'n', label: 'N', min: 0 })] });
+    expect(limited([{ field: 'n', op: 'gt', value: -5 }])({ n: 1 })).toBe(true);
+    expect(matches({ field: 'text', op: 'contains', value: '' }, 'a')).toBe(true);
+    expect(matches({ field: 'multi', op: 'isNoneOf', value: [] }, ['1'])).toBe(true);
   });
 });
 

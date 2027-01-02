@@ -1,6 +1,7 @@
 import { isDev } from '../../shared/isDev';
 import {
   toDateRange,
+  validateFilter,
   type AnyFilterField,
   type DateFilterField,
   type dateOperators,
@@ -164,7 +165,7 @@ function builtInTests(field: AnyFilterField, { op, value }: UntypedFilter): Part
 /**
  * Filters rows by the rules of the built-in operators, without a table library. The returned function takes the
  * filters and gives a predicate for `Array.prototype.filter`; a row must pass every filter. Negative operators,
- * such as `isNot`, keep rows whose cell is empty.
+ * such as `isNot`, keep rows whose cell is empty. A filter whose value has the wrong type matches no rows.
  *
  * @experimental
  */
@@ -186,10 +187,20 @@ export function createRowFilter<
   const compile = (filter: UntypedFilter): Test => {
     const { field: key, op, value } = filter;
     const field = fields.find((candidate) => candidate.key === key);
+    const code = field && validateFilter(filter, fields)?.code;
+    // A value that only breaks a rule of the field, such as `min`, can still be compared.
+    const isWrongType = code === 'invalid' || code === 'invalid-date' || (code === 'required' && value === undefined);
     const matcher = matchers?.[key]?.[op];
-    const test = matcher ? (cell: unknown) => matcher(cell, value) : field && builtInTests(field, filter)[op];
+    const test = isWrongType
+      ? undefined
+      : matcher
+        ? (cell: unknown) => matcher(cell, value)
+        : field && builtInTests(field, filter)[op];
     if (!test) {
-      if (isDev()) console.error(`react-datakit: no matcher for the filter "${key}.${op}", so it matches no rows.`);
+      if (isDev())
+        console.error(
+          `react-datakit: ${isWrongType ? 'invalid value' : 'no matcher'} for the filter "${key}.${op}", so it matches no rows.`,
+        );
       return () => false;
     }
     const read = accessors?.[key] ?? ((row: unknown) => (row as Record<string, unknown>)[key]);

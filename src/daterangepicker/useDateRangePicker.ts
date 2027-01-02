@@ -75,9 +75,9 @@ export interface UseDateRangePickerOptions {
   open?: boolean | undefined;
   defaultOpen?: boolean | undefined;
   onOpenChange?: ((open: boolean) => void) | undefined;
-  /** IANA time zone for the calendar and the value, e.g. `Europe/Belgrade`. Default: the runtime's zone. */
+  /** IANA time zone for the calendar and the value, e.g. `Europe/Belgrade`. Default: the runtime's zone; pass it when rendering on the server. */
   timeZone?: string | undefined;
-  /** BCP 47 locale for month and day names and the first day of the week. Default: the runtime's locale. */
+  /** BCP 47 locale for month and day names and the first day of the week. Default: the runtime's locale; pass it when rendering on the server. */
   locale?: string | undefined;
   /** First day of the week, 0 = Sunday … 6 = Saturday. Default: from the locale. */
   weekStartsOn?: number | undefined;

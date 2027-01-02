@@ -10,6 +10,7 @@ import {
   validateFilter,
   type UntypedFilter,
 } from './fields';
+import { fieldsOfEveryType, wrongFilters } from '../../test/wrongValues';
 import { numberOperators, textOperators } from './operators';
 
 const users = [
@@ -91,6 +92,26 @@ describe('validateFilter', () => {
     [{ field: 'owner', op: 'isAnyOf', value: ['1'] }, 'unknown-operator'],
   ])('%o → %s', (filter, code) => {
     expect(check(filter)).toBe(code);
+  });
+
+  // A missing value is "required"; every other wrong type or shape is "invalid".
+  it.each(fieldsOfEveryType.flatMap(({ key, operators }) => operators.map((op) => [key, op.key] as const)))(
+    'gives an issue for a value of the wrong type: %s field, %s operator',
+    (field, op) => {
+      const filters = wrongFilters.filter((filter) => filter.field === field && filter.op === op);
+      expect(filters.length).toBeGreaterThan(0);
+      for (const filter of filters)
+        expect(validateFilter(filter, fieldsOfEveryType)?.code, JSON.stringify(filter)).toBe(
+          op === 'single' && filter.value === undefined ? 'required' : 'invalid',
+        );
+    },
+  );
+
+  it('never passes a value of the wrong type to a custom validate', () => {
+    const validate = vi.fn((value: string) => (value.startsWith('a') ? null : 'Start with a'));
+    const custom = [textField({ key: 't', label: 'T', validate })];
+    expect(validateFilter({ field: 't', op: 'is', value: 5 }, custom)?.code).toBe('invalid');
+    expect(validate).not.toHaveBeenCalled();
   });
 
   it('runs a custom validate after the built-in checks', () => {

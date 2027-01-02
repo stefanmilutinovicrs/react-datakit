@@ -20,6 +20,7 @@ import {
   type AnyFilterField,
   type Filter,
 } from '../schema';
+import { wrongValues } from '../../test/wrongValues';
 import { createTableFilters, type TableFilterFn } from './index';
 
 interface Row {
@@ -306,6 +307,27 @@ describe('toColumnFilters', () => {
       { id: 'name', value: [filters[1]] },
     ]);
     expect(toColumnFilters([])).toEqual([]);
+  });
+
+  it('gives filters with a value of the wrong type that the table can run, and that match no rows', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const all = [
+      textField({ key: 'name', label: 'Name' }),
+      numberField({ key: 'mrr', label: 'MRR' }),
+      enumField({ key: 'status', label: 'Status', items: ['1'], ...keys }),
+      multiEnumField({ key: 'tags', label: 'Tags', items: ['1'], ...keys }),
+      dateField({ key: 'since', label: 'Since' }),
+    ];
+    const { filterFn, toColumnFilters } = createTableFilters({ fields: all });
+    const row = { getValue: (id: string) => rows[0]?.[id as keyof Row] };
+    for (const field of all)
+      for (const op of field.operators)
+        for (const value of wrongValues(field.type, op.arity)) {
+          const [column] = toColumnFilters([{ field: field.key, op: op.key, value } as never]);
+          const test = filterFn.resolveFilterValue(column?.value as never);
+          expect(filterFn(row, column?.id ?? '', test), `${field.key}.${op.key} ${JSON.stringify(value)}`).toBe(false);
+        }
+    vi.restoreAllMocks();
   });
 
   it('returns the same array for the same filters, whatever was asked in between', () => {

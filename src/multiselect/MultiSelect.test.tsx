@@ -746,6 +746,49 @@ describe('MultiSelect', () => {
       expect(region.textContent).not.toBe(first);
     });
 
+    describe('does not repeat an old removal', () => {
+      const status = () => page.getByRole('status').element().textContent.trim();
+
+      it('after the removed option is selected again and the list closes', async () => {
+        await render(<UserMultiSelect items={users} defaultValue={[ana]} />);
+        await userEvent.click(input());
+        await userEvent.keyboard('{Escape}{Backspace}');
+        await expect.poll(status).toBe('Ana removed');
+        await userEvent.keyboard('{ArrowDown}');
+        await expect.poll(status).toMatch(/results/);
+        await userEvent.keyboard('{Enter}');
+        await expect.element(page.getByRole('button', { name: 'Remove Ana' })).toBeInTheDocument();
+        await userEvent.keyboard('{Escape}');
+        await expect.element(input()).toHaveAttribute('aria-expanded', 'false');
+        expect(status()).toBe('');
+      });
+
+      it('when the result count comes back to what it was', async () => {
+        await render(<UserMultiSelect items={users} defaultValue={[ana]} />);
+        await userEvent.click(input());
+        await userEvent.keyboard('{ArrowDown}');
+        await expect.poll(status).toMatch(/results/);
+        const count = status();
+        await userEvent.keyboard('{Backspace}');
+        await expect.poll(status).toBe('Ana removed');
+        await userEvent.keyboard('ana');
+        await expect.poll(status).toMatch(/^1 result/);
+        await userEvent.clear(input());
+        await expect.poll(status).toBe(count);
+      });
+
+      it('and the next removal is announced, also of the same item', async () => {
+        await render(<UserMultiSelect items={users} defaultValue={[ana]} />);
+        await userEvent.click(input());
+        for (let i = 0; i < 2; i++) {
+          await userEvent.keyboard('{Escape}{Backspace}');
+          await expect.poll(status).toBe('Ana removed');
+          await userEvent.keyboard('{ArrowDown}{Enter}');
+          await expect.element(page.getByRole('button', { name: 'Remove Ana' })).toBeInTheDocument();
+        }
+      });
+    });
+
     it('takes its texts from labels', async () => {
       await render(
         <UserMultiSelect

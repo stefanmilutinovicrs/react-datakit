@@ -31,7 +31,10 @@ export interface ComboboxBaseOptions<TItem> {
   id?: string | undefined;
   /** Static options, filtered locally by `filter`. Use either `items` or `loadOptions`. */
   items?: readonly TItem[] | undefined;
-  /** Async options for the current query. Debounced, cancelled and cached per query. */
+  /**
+   * Async options for the current query. Debounced, cancelled and cached per query, so when they also depend on other
+   * state, give the component a `key` made of it.
+   */
   loadOptions?: ((query: string, context: LoadOptionsContext) => Promise<readonly TItem[]>) | undefined;
   /** Local filter for `items`. Defaults to a case-insensitive "contains" on `itemToString`. */
   filter?: ((item: TItem, query: string) => boolean) | undefined;

@@ -135,7 +135,8 @@ function baseField<TKey extends string, TType extends string, TValue, TOps exten
   type: TType,
   options: FieldOptions<TKey, TOps, TValue>,
   defaultOperators: TOps,
-  check: (value: TValue) => FilterIssue | null,
+  // A filter from storage or an API can hold anything, whatever its type says.
+  check: (value: unknown) => FilterIssue | null,
 ) {
   const { validate, ...rest } = options;
   return {
@@ -167,11 +168,13 @@ export function textField<
   const { maxLength } = options;
   return {
     ...baseField('text', options, textOperators as unknown as TOps, (value) =>
-      value.trim() === ''
-        ? issue('required', 'Enter a value')
-        : maxLength !== undefined && value.length > maxLength
-          ? issue('too-long', `Use at most ${maxLength} characters`)
-          : null,
+      typeof value !== 'string'
+        ? issue('invalid', 'Enter text')
+        : value.trim() === ''
+          ? issue('required', 'Enter a value')
+          : maxLength !== undefined && value.length > maxLength
+            ? issue('too-long', `Use at most ${maxLength} characters`)
+            : null,
     ),
     format: (value) => value,
     serializeValue: (value) => value,
@@ -212,7 +215,7 @@ export function numberField<
   const { min, max, integer } = options;
   return {
     ...baseField('number', options, numberOperators as unknown as TOps, (value) =>
-      !Number.isFinite(value)
+      typeof value !== 'number' || !Number.isFinite(value)
         ? issue('invalid', 'Enter a number, without thousands separators')
         : integer && !Number.isInteger(value)
           ? issue('not-integer', 'Enter a whole number')
@@ -255,7 +258,7 @@ export interface DateFilterField<TKey extends string, TOps extends readonly Filt
   FilterDateRange,
   TOps
 > {
-  /** IANA time zone in which the days are read, e.g. for `toDateRange`. Default: the runtime's zone. */
+  /** IANA time zone in which the days are read, e.g. for `toDateRange`. Default: the runtime's zone; pass it when rendering on the server. */
   readonly timeZone?: string | undefined;
 }
 
@@ -270,13 +273,16 @@ export function dateField<
   const TOps extends readonly FilterOperator[] = typeof dateOperators,
 >(options: FieldOptions<TKey, TOps, FilterDateRange> & { timeZone?: string | undefined }): DateFilterField<TKey, TOps> {
   return {
-    ...baseField('date', options, dateOperators as unknown as TOps, ({ start, end }) =>
-      !fromDateKey(start) || !fromDateKey(end)
-        ? issue('invalid-date', 'Enter a valid date')
-        : start > end
-          ? issue('range-order', 'The start must not be after the end')
-          : null,
-    ),
+    ...baseField('date', options, dateOperators as unknown as TOps, (value) => {
+      const { start, end } = (value ?? {}) as Partial<Record<keyof FilterDateRange, unknown>>;
+      return typeof start !== 'string' || typeof end !== 'string'
+        ? issue('invalid', 'Enter a date range')
+        : !fromDateKey(start) || !fromDateKey(end)
+          ? issue('invalid-date', 'Enter a valid date')
+          : start > end
+            ? issue('range-order', 'The start must not be after the end')
+            : null;
+    }),
     // The days are formatted as UTC dates, so the time zone of the runtime can't shift them.
     format: ({ start, end }, { locale }) => {
       const format = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
@@ -348,7 +354,11 @@ function enumLike<
   };
   return {
     ...baseField(type, options, defaultOperators, (value) =>
-      getItem(value) === undefined ? issue('unknown-item', 'Pick one of the options') : null,
+      typeof value !== 'string'
+        ? issue('invalid', 'Pick one of the options')
+        : getItem(value) === undefined
+          ? issue('unknown-item', 'Pick one of the options')
+          : null,
     ),
     items,
     itemToKey,
@@ -440,7 +450,8 @@ export function checkValue(field: AnyFilterField, op: FilterOperator, value: unk
 }
 
 /**
- * Checks a filter against its field: the operator, the shape of the value and the field's rules.
+ * Checks a filter against its field: the operator, the type and shape of the value, and the field's rules. Use it
+ * on filters from storage or an API.
  *
  * @experimental
  */
