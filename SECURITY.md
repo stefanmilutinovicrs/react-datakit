@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest minor release (currently 0.2.x) gets security fixes.
+Only the latest minor release gets security fixes. The [npm page](https://www.npmjs.com/package/react-datakit) shows which version that is.
 
 ## Reporting a vulnerability
 
