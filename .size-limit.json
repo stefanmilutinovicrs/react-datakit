@@ -80,7 +80,7 @@
       "dist/sparkline/index.js": "{ Sparkline }"
     },
     "ignore": ["react", "react-dom"],
-    "limit": "19.15 kB"
+    "limit": "19.65 kB"
   },
   {
     "name": "react-datakit/styles.css",

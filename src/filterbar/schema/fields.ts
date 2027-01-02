@@ -213,7 +213,7 @@ export function numberField<
   return {
     ...baseField('number', options, numberOperators as unknown as TOps, (value) =>
       !Number.isFinite(value)
-        ? issue('invalid', 'Enter a number')
+        ? issue('invalid', 'Enter a number, without thousands separators')
         : integer && !Number.isInteger(value)
           ? issue('not-integer', 'Enter a whole number')
           : min !== undefined && value < min

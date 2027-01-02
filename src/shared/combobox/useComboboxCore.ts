@@ -109,8 +109,8 @@ export interface ComboboxCoreBehavior<TItem> {
   onLeave: (query: string | null) => void;
   /** Runs before the core keyboard handling; return true to stop it. */
   onInputKeyDown?: ((event: KeyboardEvent<HTMLInputElement>, query: string | null) => boolean) | undefined;
-  /** Open from the first render, for options that are always shown. */
-  initiallyOpen?: boolean | undefined;
+  /** The options never close, and blur keeps the typed query. */
+  alwaysOpen?: boolean | undefined;
 }
 
 export interface ComboboxCore<TItem> {
@@ -207,7 +207,8 @@ export function useComboboxCore<TItem>(
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const [query, setQuery] = useState<string | null>(null);
-  const [isOpen, setOpen] = useState(behavior.initiallyOpen ?? false);
+  const [openState, setOpen] = useState(false);
+  const isOpen = behavior.alwaysOpen || openState;
   const [highlightState, setHighlightState] = useState<{ index: number; origin: HighlightOrigin }>({
     index: -1,
     origin: 'keyboard',
@@ -441,7 +442,7 @@ export function useComboboxCore<TItem>(
 
   const onRootBlur = (event: FocusEvent<HTMLDivElement>) => {
     const next = event.relatedTarget;
-    if (next instanceof Node && rootRef.current?.contains(next)) return;
+    if (behavior.alwaysOpen || (next instanceof Node && rootRef.current?.contains(next))) return;
     behavior.onLeave(query);
     setQuery(null);
     close();
