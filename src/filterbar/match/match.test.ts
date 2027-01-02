@@ -151,6 +151,14 @@ describe('date operators', () => {
     expect([Date.parse(first) - 1, first, last, Date.parse(last) + 1].map(inside)).toEqual([false, true, true, false]);
   });
 
+  it('match no instant on a day the time zone skipped, and both sides of it in a longer range', () => {
+    const around = ['2011-12-30T09:59:59.999Z', '2011-12-30T10:00:00.000Z'];
+    const inside = (value: FilterDateRange) => around.map((cell) => during(value, 'Pacific/Apia', cell));
+    expect(inside(day('2011-12-30'))).toEqual([false, false]);
+    expect(inside({ start: '2011-12-29', end: '2011-12-30' })).toEqual([true, false]);
+    expect(inside({ start: '2011-12-30', end: '2011-12-31' })).toEqual([false, true]);
+  });
+
   it('compare YYYY-MM-DD text as a calendar day in every time zone', () => {
     const value = { start: '2026-03-01', end: '2026-03-02' };
     for (const timeZone of ['Pacific/Auckland', 'America/Los_Angeles', undefined]) {

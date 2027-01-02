@@ -13,6 +13,7 @@ import {
   type RefObject,
 } from 'react';
 import { consumeEvent } from '../consumeEvent';
+import { isComposing } from '../isComposing';
 import type { DataAttributes } from '../Part';
 import { useDebounce } from '../useDebounce';
 import { useId } from '../useId';
@@ -369,7 +370,7 @@ export function useComboboxCore<TItem>(
   }, []);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (behavior.onInputKeyDown?.(event, query)) return;
+    if (isComposing(event) || behavior.onInputKeyDown?.(event, query)) return;
     const count = rows.length;
     const highlightedRow = highlightedIndex >= 0 ? rows[highlightedIndex] : undefined;
     switch (event.key) {

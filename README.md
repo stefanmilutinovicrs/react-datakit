@@ -225,7 +225,7 @@ export function IssueFilters() {
 
 Use `router.push` instead of `router.replace` when each change should be a step in the browser history.
 
-The URL has one `filter` parameter per filter, as `field.op.value`: `?filter=status.is.open&filter=owner.isAnyOf.ana,bojan&filter=estimate.between.1..5&filter=created.between.2026-03-01..2026-03-14`. Field and operator keys are the contract, so labels can change and translations don't change links; `aliases` keeps an old key working after a rename. Dates are calendar days, so a link means the same days in every time zone; `toDateRange(value, timeZone)` gives the instants for a query.
+The URL has one `filter` parameter per filter, as `field.op.value`: `?filter=status.is.open&filter=owner.isAnyOf.ana,bojan&filter=estimate.between.1..5&filter=created.between.2026-03-01..2026-03-14`. Field and operator keys are the contract, so labels can change and translations don't change links; `aliases` keeps an old key working after a rename. Dates are calendar days, so a link means the same days in every time zone; `toDateRange(value, timeZone)` gives the instants for a query. A day that a time zone skipped, such as December 30, 2011 in Samoa, has none, so it matches nothing there.
 
 - **Keyboard**: the bar is one Tab stop. Arrows move between the operator, value and remove segments, Delete removes a chip, Enter opens the operator menu or the value editor.
 - **Operators**: each type has built-in operators (`textOperators`, `numberOperators`, …). Pass `operators` on a field to pick, translate or add some, e.g. `{ key: 'isEmpty', label: 'is empty', arity: 'none' }`.

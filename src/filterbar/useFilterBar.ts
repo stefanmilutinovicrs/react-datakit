@@ -21,6 +21,7 @@ import {
   isEventInside,
   optionKeys,
   consumeEvent,
+  isComposing,
   trapTab,
   useControllableState,
   useId,
@@ -824,6 +825,7 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
       'aria-modal': true,
       'aria-labelledby': editorLabelledBy,
       onKeyDown: (event) => {
+        if (isComposing(event)) return;
         if (event.key === 'Escape') {
           consumeEvent(event);
           close();
