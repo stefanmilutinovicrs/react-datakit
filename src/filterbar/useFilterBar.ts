@@ -193,7 +193,10 @@ export interface UseFilterBarReturn<TFields extends readonly AnyFilterField[]> {
   openOperatorMenu: (index: number, focus?: 'checked' | 'last') => void;
   selectOperator: (index: number, opKey: string) => void;
   openEditor: (index: number) => void;
-  /** Closes the menu or the editor; a draft chip is dropped. */
+  /**
+   * Closes the menu or the editor; a draft chip is dropped. For a new filter, the operator menu goes back to the
+   * value editor instead, unless `restoreFocus` is false.
+   */
   close: (options?: { restoreFocus?: boolean }) => void;
   /** Tabindex of a toolbar item: 0 for the one that holds the Tab stop. */
   tabIndexFor: (id: string) => 0 | -1;
@@ -225,8 +228,13 @@ interface Draft {
   op: string;
   /** A new chip, not yet in the value. */
   isNew: boolean;
-  /** The segment focus returns to. */
-  returnTo: FilterBarPopup;
+}
+
+interface OpenPopup {
+  index: number;
+  kind: FilterBarPopup;
+  /** The filter at `index` when the popup opened; `undefined` for a new one. */
+  filter: UntypedFilter | undefined;
 }
 
 const EMPTY: readonly never[] = [];
@@ -282,11 +290,12 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
   const rootRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<HTMLDivElement | null>(null);
+  const operatorPressed = useRef(false);
   const pendingFocus = useRef<readonly string[] | 'editor' | null>(null);
   const reportedTypes = useRef(new Set<string>());
 
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [open, setOpen] = useState<{ index: number; kind: FilterBarPopup } | null>(null);
+  const [openState, setOpen] = useState<OpenPopup | null>(null);
   const [editorValue, setEditorValue] = useState<unknown>(undefined);
   const [issue, setIssue] = useState<FilterIssue | null>(null);
   const [active, setActive] = useState<string | null>(null);
@@ -307,6 +316,24 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
     const operator = field?.operators.find((candidate) => candidate.key === filter.op);
     return field && operator ? summaryOf(field, operator, formatFilterValue(filter, fields, { locale })) : '';
   };
+
+  // Compared by content, since an app may pass a new array with equal filters on every render.
+  const isSameFilter = (a: UntypedFilter | undefined, b: UntypedFilter | undefined) => {
+    if (a === b) return true;
+    const field = a && fieldByKey(a.field);
+    if (!field || a.field !== b?.field || a.op !== b.op) return false;
+    const textOf = ({ value }: UntypedFilter) =>
+      value === undefined ? '' : JSON.stringify([value].flat().map((item) => field.serializeValue(item)));
+    return textOf(a) === textOf(b);
+  };
+  // `value` can change from outside while a popup is open; its index may then belong to another filter.
+  const open =
+    openState &&
+    (draft?.isNew
+      ? draft.index === filters.length
+      : isSameFilter(openState.filter, (filters as readonly UntypedFilter[])[openState.index]))
+      ? openState
+      : null;
 
   const chips: FilterBarChip<TFields>[] = [];
   const toChip = (index: number, field: AnyFilterField, operator: FilterOperator, filter: UntypedFilter | null) => {
@@ -412,6 +439,15 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
     announce((isNew ? labels.added : labels.updated)(describe(filter)));
   };
 
+  const openAt = (index: number, kind: FilterBarPopup, nextDraft: Draft | null, value: unknown) => {
+    setDraft(nextDraft);
+    setEditorValue(value);
+    setOpen({ index, kind, filter: (filters as readonly UntypedFilter[])[index] });
+    setIssue(null);
+    if (kind === 'value') focusLater('editor');
+  };
+  const newDraftAt = (index: number) => (draft?.isNew && draft.index === index ? draft : null);
+
   const addFilter = (fieldKey: string) => {
     const field = fieldByKey(fieldKey);
     const operator = field && defaultOperator(field);
@@ -420,28 +456,20 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
       apply(filters.length, { field: field.key, op: operator.key }, true);
       return;
     }
-    setDraft({ index: filters.length, fieldKey: field.key, op: operator.key, isNew: true, returnTo: 'value' });
-    setOpen({ index: filters.length, kind: 'value' });
-    setEditorValue(undefined);
-    setIssue(null);
-    focusLater('editor');
+    const index = filters.length;
+    openAt(index, 'value', { index, fieldKey: field.key, op: operator.key, isNew: true }, undefined);
   };
+
+  // After a removal the next chip has the removed one's index; otherwise the previous chip, then the picker.
+  const nearestTargets = (index: number) => [...chipFocusTargets(index), ...chipFocusTargets(index - 1), ids.addInput];
 
   const removeFilter = (index: number) => {
     const removed = (filters as readonly UntypedFilter[])[index];
     if (!removed) return;
-    const next = filters.filter((_, i) => i !== index);
-    setFilters(next);
+    setFilters(filters.filter((_, i) => i !== index));
     closeAll();
     announce(labels.removed(describe(removed)));
-    // The next chip takes the removed one's index; otherwise the previous chip, then the picker.
-    focusLater(
-      index < next.length
-        ? [...chipFocusTargets(index), ids.addInput]
-        : next.length > 0
-          ? [...chipFocusTargets(next.length - 1), ids.addInput]
-          : [ids.addInput],
-    );
+    focusLater(nearestTargets(index));
   };
 
   const clear = () => {
@@ -452,24 +480,34 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
   };
 
   const returnFocus = (current: Draft | null, index: number, kind: FilterBarPopup) => {
-    if (current?.isNew) focusLater([ids.addInput]);
-    else {
-      const chip = chipIds(index);
-      const segment = current?.returnTo ?? kind;
-      focusLater([segment === 'operator' ? chip.operator : chip.value, ...chipFocusTargets(index)]);
-    }
+    focusLater(
+      current?.isNew ? [ids.addInput] : [chipIds(index)[current ? 'operator' : kind], ...nearestTargets(index)],
+    );
   };
 
   const close = ({ restoreFocus = true }: { restoreFocus?: boolean } = {}) => {
-    if (!open) return;
+    if (!open || operatorPressed.current) return;
+    const newDraft = newDraftAt(open.index);
+    if (restoreFocus && newDraft && open.kind === 'operator') {
+      openAt(open.index, 'value', newDraft, editorValue);
+      return;
+    }
     if (restoreFocus) returnFocus(draft, open.index, open.kind);
     closeAll();
   };
 
+  // After the effect that moves focus, so the closed popup's chip gets it in the next render.
+  useIsomorphicLayoutEffect(() => {
+    if (!openState || openChip) return;
+    closeAll();
+    const focused = activeElementOf(rootRef.current);
+    if (!focused || focused === focused.ownerDocument.body) returnFocus(draft, openState.index, openState.kind);
+  });
+
   const openOperatorMenu = (index: number, focus: 'checked' | 'last' = 'checked') => {
     const chip = chipAt(index);
     if (!chip || chip.readOnly) return;
-    setOpen({ index, kind: 'operator' });
+    openAt(index, 'operator', newDraftAt(index), editorValue);
     const operators = chip.field.operators;
     const target = focus === 'last' ? operators[operators.length - 1] : chip.operator;
     focusLater(target ? [`${ids.menu}-${target.key}`] : []);
@@ -480,42 +518,28 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
     const operator = chip?.field.operators.find((candidate) => candidate.key === opKey);
     if (!chip || !operator) return;
     const current = chip.filter as UntypedFilter | null;
-    const chipId = chipIds(index);
-    setOpen(null);
-    if (current && current.op === operator.key) {
-      focusLater([chipId.operator]);
+    const isNew = newDraftAt(index) !== null;
+    const field = chip.field.key;
+    const takesNone = arity(operator) === 'none';
+    const isSameKind = arity(operator) === arity(chip.operator);
+    const isSame = current?.op === opKey;
+    const next = takesNone ? { field, op: opKey } : { field, op: opKey, value: current?.value };
+    if (isSame || takesNone || (current && isSameKind && !validateFilter(next, fields))) {
+      closeAll();
+      if (!isSame) apply(index, next, isNew);
+      focusLater([isNew ? ids.addInput : chipIds(index).operator]);
       return;
     }
-    const field = chip.field;
-    const committed = field.operators.find((candidate) => candidate.key === current?.op);
-    if (arity(operator) === 'none') {
-      apply(index, { field: field.key, op: operator.key }, false);
-      focusLater([chipId.operator]);
-      return;
-    }
-    if (current && committed && arity(committed) === arity(operator)) {
-      const next = { field: field.key, op: operator.key, value: current.value };
-      if (!validateFilter(next, fields)) {
-        apply(index, next, false);
-        focusLater([chipId.operator]);
-        return;
-      }
-    }
-    // The committed filter stays as it is until a value for the new operator is committed.
-    setDraft({ index, fieldKey: field.key, op: operator.key, isNew: false, returnTo: 'operator' });
-    setOpen({ index, kind: 'value' });
-    setEditorValue(undefined);
-    setIssue(null);
-    focusLater('editor');
+    // The committed filter stays as it is until a value for the new operator is committed. What was typed for a
+    // new filter still fits an operator that takes the same kind of value.
+    openAt(index, 'value', { index, fieldKey: field, op: opKey, isNew }, isNew && isSameKind ? editorValue : undefined);
   };
 
   const openEditor = (index: number) => {
     const chip = chipAt(index);
     if (!chip || chip.readOnly || open?.kind === 'value') return;
-    setOpen({ index, kind: 'value' });
-    setEditorValue((chip.filter as UntypedFilter | null)?.value);
-    setIssue(null);
-    focusLater('editor');
+    const newDraft = newDraftAt(index);
+    openAt(index, 'value', newDraft, newDraft ? editorValue : (chip.filter as UntypedFilter | null)?.value);
   };
 
   const commit = (value: unknown, restoreFocus: boolean): FilterIssue | null => {
@@ -535,8 +559,12 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
   };
 
   useOutsidePointerDown(open?.kind === 'operator', menuRef, (event) => {
-    // The operator button toggles the menu itself.
-    if (openChip && isEventInside(event, getElementByIdFrom(rootRef.current, chipIds(openChip.index).operator))) return;
+    // The operator button toggles the menu itself, and a new filter's value button goes back to the editor.
+    if (openChip) {
+      const { operator, value } = chipIds(openChip.index);
+      const inside = (id: string) => isEventInside(event, getElementByIdFrom(rootRef.current, id));
+      if (inside(operator) || (draft?.isNew && inside(value))) return;
+    }
     close({ restoreFocus: false });
   });
   // A click outside applies a valid value, so a pointer user doesn't lose what they typed.
@@ -548,15 +576,8 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
   const moveFocus = (from: HTMLElement, key: string) => {
     const items = toolbarItems(rootRef.current);
     const index = items.indexOf(from);
-    const target =
-      key === 'Home'
-        ? items[0]
-        : key === 'End'
-          ? items[items.length - 1]
-          : key === 'ArrowLeft'
-            ? items[index - 1]
-            : items[index + 1];
-    target?.focus();
+    const targets: Partial<Record<string, number>> = { Home: 0, End: items.length - 1, ArrowLeft: index - 1 };
+    items[targets[key] ?? index + 1]?.focus();
   };
 
   const onItemKeyDown = (index: number | null) => (event: KeyboardEvent<HTMLElement>) => {
@@ -629,6 +650,11 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
         break;
       // Focus goes back to the button first, so the browser's Tab moves on from there and leaves the toolbar.
       case 'Tab':
+        if (open && newDraftAt(open.index)) {
+          event.preventDefault();
+          close();
+          break;
+        }
         if (open) getElementByIdFrom(rootRef.current, chipIds(open.index).operator)?.focus();
         close({ restoreFocus: false });
         break;
@@ -724,6 +750,15 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
         'aria-controls': isOpen ? ids.menu : undefined,
         'aria-disabled': chip.readOnly ? true : undefined,
         'aria-labelledby': `${id.field} ${id.operator}`,
+        // A press on a new filter's operator is outside its editor, but must not drop the filter before the
+        // click opens the menu. The date editor closes itself, so `close` can't tell from an event.
+        onPointerDown: () => {
+          if (open?.kind !== 'value' || !newDraftAt(chip.index)) return;
+          operatorPressed.current = true;
+          setTimeout(() => {
+            operatorPressed.current = false;
+          });
+        },
         onClick: () => {
           if (isOpen) close();
           else openOperatorMenu(chip.index);
@@ -829,6 +864,22 @@ export function useFilterBar<const TFields extends readonly AnyFilterField[]>(
         if (event.key === 'Escape') {
           consumeEvent(event);
           close();
+          return;
+        }
+        // Tab can't leave the modal dialog, and closing it would drop the new filter. Not while there is text:
+        // Option+ArrowUp moves the caret on macOS. Ctrl+Option belongs to VoiceOver.
+        if (
+          event.altKey &&
+          !event.ctrlKey &&
+          event.key === 'ArrowUp' &&
+          openChip &&
+          newDraftAt(openChip.index) &&
+          !Array.from(editorRef.current?.querySelectorAll<HTMLInputElement>(':read-write') ?? []).some(
+            (input) => input.value,
+          )
+        ) {
+          consumeEvent(event);
+          openOperatorMenu(openChip.index);
           return;
         }
         trapTab(event, editorRef.current);

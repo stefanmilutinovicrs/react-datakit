@@ -10,7 +10,7 @@ import {
   toDateKey,
 } from '../shared/date';
 import { ChipContext, useChipContext, useFilterBarContext } from './context';
-import { DateEditor } from './Editor';
+import { DateEditor, EditorError } from './Editor';
 import type { DateFilterField, FilterDateRange, FilterOperator } from './schema';
 import type { FilterBarChip, FilterBarPopup } from './useFilterBar';
 
@@ -164,8 +164,6 @@ function DateValue({
     const end = days && fromDateKey(days.end);
     return start && end ? { start: startOfDayInZone(start, timeZone), end: endOfDayInZone(end, timeZone) } : null;
   }, [days, timeZone]);
-  // A pick closes the picker right after onChange; that close must not cancel the commit.
-  const committed = useRef(false);
   // DateRangePicker moves focus into the calendar when it opens, but a new chip mounts already open.
   const popoverRef = useRef<HTMLDivElement>(null);
   const openOnMount = useRef(chip.open === 'value');
@@ -173,6 +171,8 @@ function DateValue({
     if (openOnMount.current) popoverRef.current?.querySelector<HTMLElement>('[data-date][tabindex="0"]')?.focus();
   }, []);
   const { render, ...rest } = partProps;
+  const described = bar.getEditorInputProps();
+  const clearIssue = () => bar.getEditorComponentProps()?.onChange(undefined);
   return (
     <DateRangePicker
       timeZone={timeZone}
@@ -181,12 +181,12 @@ function DateValue({
       open={chip.open === 'value'}
       onOpenChange={(open) => {
         if (open) bar.openEditor(chip.index);
-        else if (!committed.current) bar.close();
-        committed.current = false;
+        else bar.close();
       }}
+      // The bar closes the picker when the range is valid; otherwise it stays open with the message.
+      closeOnSelect={false}
       onChange={(range) => {
         if (!range) return;
-        committed.current = true;
         bar.getEditorComponentProps()?.onCommit({
           start: toDateKey(toCalendarDate(range.start, timeZone)),
           end: toDateKey(toCalendarDate(range.end, timeZone)),
@@ -200,11 +200,23 @@ function DateValue({
       >
         {content}
       </DateRangePicker.Trigger>
-      <DateRangePicker.Popover ref={popoverRef} aria-labelledby={bar.getEditorInputProps()['aria-labelledby']}>
+      <DateRangePicker.Popover
+        ref={popoverRef}
+        aria-labelledby={described['aria-labelledby']}
+        aria-describedby={described['aria-describedby']}
+        // A message that is already shown is not announced again, so the next pick starts without one.
+        onPointerDownCapture={clearIssue}
+        onKeyDownCapture={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') clearIssue();
+          // Before the calendar, which would move the day on Alt+ArrowUp.
+          bar.getEditorProps().onKeyDown?.(event);
+        }}
+      >
         <DateRangePicker.Presets aria-label={bar.labels.presets} />
         <DateRangePicker.PrevMonth />
         <DateRangePicker.NextMonth />
         <DateRangePicker.Months />
+        <EditorError />
       </DateRangePicker.Popover>
     </DateRangePicker>
   );

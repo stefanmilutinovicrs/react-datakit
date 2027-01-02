@@ -113,8 +113,17 @@ export function TextEditor(props: FilterEditorProps<string>) {
   );
 }
 
+const GROUPED = /^-?[1-9]\d{0,2}([.,])\d{3}$/;
+
+/** Whether "1,000" or "1.000" could mean a thousand. A dot can only in a locale that groups digits with it. */
+function isGrouped(text: string, locale: string | undefined): boolean {
+  const separator = GROUPED.exec(text)?.[1];
+  return separator === ',' || (separator === '.' && new Intl.NumberFormat(locale).format(10000).includes('.'));
+}
+
 /**
- * Built-in editor of `number` fields: one input, or two for a range. A comma or a dot is the decimal separator.
+ * Built-in editor of `number` fields: one input, or two for a range. A comma or a dot is the decimal separator;
+ * text that could have a thousands separator, such as "1,000", is not valid.
  *
  * @experimental
  */
@@ -122,10 +131,17 @@ export function NumberEditor(props: FilterEditorProps<number | readonly [number,
   const range = (props.operator.arity ?? 'single') === 'range';
   const initial: readonly (number | undefined)[] =
     props.value === undefined ? [] : typeof props.value === 'number' ? [props.value] : props.value;
-  const [texts, setTexts] = useState(() => [0, 1].map((i) => (initial[i] === undefined ? '' : String(initial[i]))));
-  // Text that isn't a number becomes NaN, which validation reports as "Enter a number".
-  const parse = (text: string) => {
-    const value = props.field.parseValue(text.trim().replace(',', '.'));
+  const [texts, setTexts] = useState(() =>
+    [0, 1].map((i) => {
+      const text = String(initial[i] ?? '');
+      // The trailing zero keeps a value such as 1.125 valid where "1.125" could mean 1125.
+      return isGrouped(text, props.locale) ? `${text}0` : text;
+    }),
+  );
+  // Text that isn't a number becomes NaN, which validation reports as not valid.
+  const parse = (input: string) => {
+    const text = input.trim();
+    const value = isGrouped(text, props.locale) ? undefined : props.field.parseValue(text.replace(',', '.'));
     return typeof value === 'number' ? value : Number.NaN;
   };
   const valueOf = (next: readonly string[]): number | readonly [number, number] =>
@@ -221,9 +237,8 @@ function useEditorOptions(props: FilterEditorProps<never>, behavior: OptionsBeha
       selectOnTab: false,
       clearOnEscape: Boolean,
       onLeave: () => {},
-      // The options are the editor, so they are open from the first render and never close: Escape
-      // closes the dialog in one press and Tab stays in the dialog.
-      initiallyOpen: true,
+      // The options are the editor: Escape closes the dialog in one press and Tab stays in the dialog.
+      alwaysOpen: true,
       onInputKeyDown: (event) => {
         if (event.key === 'Escape' || event.key === 'Tab') return true;
         if (event.key === 'ArrowUp' && event.altKey) {
@@ -293,7 +308,11 @@ export function EnumEditor(props: FilterEditorProps<string>) {
     choose: (key) => props.onCommit(key),
     highlightSelected: true,
   });
-  return <Options core={core} field={props.field as AnyEnumField} />;
+  return (
+    <Options core={core} field={props.field as AnyEnumField}>
+      <EditorError />
+    </Options>
+  );
 }
 
 /**
@@ -314,7 +333,6 @@ export function MultiEnumEditor(props: FilterEditorProps<readonly string[]>) {
     onEnterWithoutOption: commit,
     highlightSelected: false,
   });
-  // Apply sits inside the combobox root, so focus moving to it doesn't close the options.
   return (
     <Options core={core} field={props.field as AnyEnumField}>
       <EditorError />

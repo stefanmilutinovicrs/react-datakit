@@ -7,6 +7,7 @@ import { render } from 'vitest-browser-react';
 import '../styles/theme.css';
 import { expectNoA11yViolations } from '../test/axe';
 import { hydrationErrors } from '../test/hydration';
+import { canPressWith, press } from '../test/press';
 import {
   FilterBar,
   defaultFilterBarLabels,
@@ -409,6 +410,342 @@ describe('editing a chip', () => {
   });
 });
 
+describe('a value that changes from outside while a popup is open', () => {
+  const owner = (value: string): IssueFilter => ({ field: 'owner', op: 'is', value });
+
+  async function renderControlled(initial: readonly IssueFilter[]) {
+    const onChange = vi.fn<(value: readonly IssueFilter[]) => void>();
+    const { rerender } = await render(<Bar value={initial} onChange={onChange} />);
+    return {
+      onChange,
+      setValue: (value: readonly IssueFilter[]) => rerender(<Bar value={value} onChange={onChange} />),
+    };
+  }
+
+  it('closes the editor without writing into the filter that took its place', async () => {
+    const { onChange, setValue } = await renderControlled([title('a')]);
+    await userEvent.click(button('Title contains a'));
+    await userEvent.keyboard('X');
+    await setValue([title('keep me')]);
+    await expect.element(dialog()).not.toBeInTheDocument();
+    await userEvent.click(button('Before'));
+    expect(onChange).not.toHaveBeenCalled();
+    await expect.element(chip('Title contains keep me')).toBeVisible();
+  });
+
+  it('closes the editor of a removed filter, and the others still open', async () => {
+    const { setValue } = await renderControlled([title('a'), title('b')]);
+    await userEvent.click(button('Title contains b'));
+    await setValue([title('a')]);
+    await expect.element(toolbar()).not.toHaveAttribute('data-open');
+    await expectFocus(button('Title contains'));
+    await userEvent.click(button('Title contains a'));
+    await expect.element(dialog()).toBeVisible();
+  });
+
+  it('closes the editor when its filter moved to another index', async () => {
+    const { onChange, setValue } = await renderControlled([title('a'), status('open')]);
+    await userEvent.click(button('Title contains a'));
+    await userEvent.keyboard('X');
+    await setValue([status('open'), title('a')]);
+    await expect.element(dialog()).not.toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('does not open a closed editor again when its filter comes back', async () => {
+    const { setValue } = await renderControlled([title('a')]);
+    await userEvent.click(button('Title contains a'));
+    await setValue([]);
+    await expectFocus(picker());
+    await setValue([title('a')]);
+    await expect.element(chip('Title contains a')).toBeVisible();
+    await expect.element(dialog()).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['longer', [title('a'), status('open')]],
+    ['shorter', []],
+  ])('drops a new filter when the list gets %s', async (_, next) => {
+    const { onChange, setValue } = await renderControlled([title('a')]);
+    await userEvent.click(picker());
+    await userEvent.click(option('Title'));
+    await userEvent.keyboard('new');
+    await setValue(next);
+    await expect.element(dialog()).not.toBeInTheDocument();
+    await expect.poll(() => page.getByRole('group').elements().length).toBe(next.length);
+    await userEvent.click(button('Before'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('closes the operator menu, and the editor of an operator that waits for its value', async () => {
+    const { onChange, setValue } = await renderControlled([{ field: 'price', op: 'gt', value: 1 }]);
+    await userEvent.click(button('Price is greater than'));
+    await expect.element(menu()).toBeVisible();
+    await setValue([{ field: 'price', op: 'gt', value: 2 }]);
+    await expect.element(menu()).not.toBeInTheDocument();
+
+    await userEvent.click(button('Price is greater than'));
+    await userEvent.click(menuItem('is between'));
+    await expect.element(dialog()).toBeVisible();
+    await setValue([{ field: 'price', op: 'gt', value: 3 }]);
+    await expect.element(dialog()).not.toBeInTheDocument();
+    await expect.element(chip('Price is greater than 3')).toBeVisible();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('closes the calendar of a date filter', async () => {
+    const { setValue } = await renderControlled([created()]);
+    await userEvent.click(marchValue());
+    await expect.element(dialog()).toBeVisible();
+    await setValue([created({ start: '2026-04-01', end: '2026-04-02' })]);
+    await expect.element(dialog()).not.toBeInTheDocument();
+  });
+
+  it('leaves focus alone when it is outside the popup', async () => {
+    const { setValue } = await renderControlled([title('a')]);
+    await userEvent.click(button('Title contains a'));
+    (button('After').element() as HTMLElement).focus();
+    await setValue([]);
+    await expect.element(dialog()).not.toBeInTheDocument();
+    await expectFocus(button('After'));
+  });
+
+  describe('keeps the popup open for a new array with equal filters on every render', () => {
+    const equal = (): IssueFilter[] => [
+      title('a'),
+      { field: 'price', op: 'between', value: [1, 2] },
+      created({ ...march }),
+      { field: 'labels', op: 'isAnyOf', value: ['bug', 'docs'] },
+      owner('1'),
+    ];
+
+    it.each([
+      ['text', () => button('Title contains a')],
+      ['number range', () => button('Price is between 1 – 2')],
+      ['date', marchValue],
+      ['multi-enum', () => button('Labels is any of bug, docs')],
+      ['enum', () => button('Owner is Ana')],
+    ])('in a %s editor', async (_, value) => {
+      const { setValue } = await renderControlled(equal());
+      await userEvent.click(value());
+      const open = dialog().element();
+      for (let i = 0; i < 3; i++) await setValue(equal());
+      expect(dialog().element()).toBe(open);
+    });
+
+    it('and what was typed is applied', async () => {
+      const { onChange, setValue } = await renderControlled(equal());
+      await userEvent.click(button('Title contains a'));
+      await userEvent.keyboard('X');
+      await setValue(equal());
+      await userEvent.keyboard('Y{Enter}');
+      expect(onChange).toHaveBeenLastCalledWith([title('aXY'), ...equal().slice(1)]);
+    });
+
+    it('in the operator menu and for a new filter', async () => {
+      const { onChange, setValue } = await renderControlled(equal());
+      await userEvent.click(button('Title contains'));
+      await setValue(equal());
+      await expect.element(menu()).toBeVisible();
+      await userEvent.keyboard('{Escape}');
+      await userEvent.click(picker());
+      await userEvent.click(option('Title'));
+      await userEvent.keyboard('new');
+      await setValue(equal());
+      await userEvent.keyboard('{Enter}');
+      expect(onChange).toHaveBeenLastCalledWith([...equal(), title('new')]);
+    });
+  });
+});
+
+describe('the operator of a new filter', () => {
+  const draftOperator = '[data-draft] [data-dk-part="filterbar-operator"]';
+
+  async function addDraft(field = 'Title', props: Partial<FilterBarProps<typeof fields>> = {}) {
+    const result = await renderBar(props);
+    await userEvent.click(picker());
+    await userEvent.click(option(field));
+    await expect.element(dialog()).toBeVisible();
+    return result;
+  }
+
+  it.each((['mouse', 'touch', 'pen'] as const).filter(canPressWith))(
+    'opens with a %s and keeps the filter new',
+    async (pointer) => {
+      const { onChange } = await addDraft('Title', { defaultValue: [status('open')] });
+      await press(draftOperator, pointer);
+      await expectFocus(menuItem('contains'));
+      await expect.element(dialog()).not.toBeInTheDocument();
+      await userEvent.click(menuItem('is not'));
+      await expect.element(dialog()).toHaveAccessibleName('Title is not');
+      await expectFocus(textbox('Title is not'));
+      expect(onChange).not.toHaveBeenCalled();
+      await userEvent.keyboard('bug{Enter}');
+      expect(onChange).toHaveBeenCalledExactlyOnceWith([status('open'), { field: 'title', op: 'isNot', value: 'bug' }]);
+      await expect.poll(announcement).toBe('Filter added: Title is not bug');
+      await expectFocus(picker());
+    },
+  );
+
+  it.each([
+    ['Title', 'is not'],
+    ['Price', 'is at least'],
+    ['Status', 'is not'],
+    ['Created', 'is not between'],
+    ['Labels', 'is none of'],
+  ])('opens with Alt+ArrowUp in the value editor of %s', async (field, operator) => {
+    const { onChange } = await addDraft(field);
+    await expect.poll(() => dialog().element().contains(focused())).toBe(true);
+    await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}');
+    await expect.element(menu()).toBeVisible();
+    await expect.poll(() => focused()?.getAttribute('aria-checked')).toBe('true');
+    await expect.element(dialog()).not.toBeInTheDocument();
+    for (let i = 0; i < 7 && focused()?.textContent !== operator; i++) await userEvent.keyboard('{ArrowDown}');
+    await userEvent.keyboard('{Enter}');
+    await expect.element(dialog()).toHaveAccessibleName(`${field} ${operator}`);
+    await expect.poll(() => dialog().element().contains(focused())).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  describe('with Alt+ArrowUp, which moves the caret on macOS', () => {
+    const altUp = '{Alt>}{ArrowUp}{/Alt}';
+
+    it.each([
+      ['Title', 'textbox', 'bug'],
+      ['Price', 'textbox', '1,0'],
+      ['Status', 'combobox', 'clo'],
+      ['Labels', 'combobox', 'do'],
+    ] as const)('stays closed while there is text in the input of %s', async (field, role, text) => {
+      const { onChange } = await addDraft(field);
+      const input = dialog().getByRole(role);
+      await userEvent.keyboard(text);
+      await userEvent.keyboard(altUp);
+      await expect.element(menu()).not.toBeInTheDocument();
+      await expect.element(input).toHaveValue(text);
+      await expectFocus(input);
+      await userEvent.clear(input);
+      await userEvent.keyboard(altUp);
+      await expect.element(menu()).toBeVisible();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('leaves the key to the browser while there is text', async () => {
+      await addDraft();
+      await userEvent.keyboard('bug');
+      const event = new KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, bubbles: true, cancelable: true });
+      textbox('Title contains').element().dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('stays closed while the other input of a range has text', async () => {
+      await addDraft('Price');
+      await userEvent.keyboard(altUp);
+      await userEvent.click(menuItem('is between'));
+      await userEvent.fill(textbox('Price is between, from'), '5');
+      await userEvent.click(textbox('Price is between, to'));
+      await userEvent.keyboard(altUp);
+      await expect.element(menu()).not.toBeInTheDocument();
+      await expect.element(textbox('Price is between, from')).toHaveValue('5');
+    });
+
+    it('stays closed with Ctrl, which VoiceOver uses together with Option', async () => {
+      await addDraft();
+      await userEvent.keyboard('{Control>}{Alt>}{ArrowUp}{/Alt}{/Control}');
+      await expect.element(menu()).not.toBeInTheDocument();
+      await expect.element(dialog()).toBeVisible();
+    });
+
+    it('keeps the picked options of a multi-enum filter', async () => {
+      const { onChange } = await addDraft('Labels');
+      await userEvent.click(option('bug'));
+      await userEvent.keyboard(altUp);
+      await userEvent.click(menuItem('is none of'));
+      await userEvent.click(button('Apply'));
+      expect(onChange).toHaveBeenCalledExactlyOnceWith([{ field: 'labels', op: 'isNoneOf', value: ['bug'] }]);
+    });
+
+    it('does nothing in the editor of an applied filter', async () => {
+      await renderBar({ defaultValue: [status('open')] });
+      await userEvent.click(button('Status is Open'));
+      await userEvent.keyboard(altUp);
+      await expect.element(menu()).not.toBeInTheDocument();
+      await expect.element(option('Open')).toBeVisible();
+    });
+  });
+
+  it('opens with Enter and ArrowDown on the button', async () => {
+    await addDraft();
+    for (const key of ['{Enter}', '{ArrowDown}']) {
+      (button('Title contains').element() as HTMLElement).focus();
+      await userEvent.keyboard(key);
+      await expectFocus(menuItem('contains'));
+      await userEvent.keyboard('{Enter}');
+      await expectFocus(textbox('Title contains'));
+    }
+  });
+
+  it.each((['mouse', 'touch'] as const).filter(canPressWith))('opens for a date filter with a %s', async (pointer) => {
+    const { onChange } = await addDraft('Created');
+    await press(draftOperator, pointer);
+    await userEvent.click(menuItem('is not between'));
+    await expect.element(dialog()).toHaveAccessibleName('Created is not between');
+    await expect.poll(() => focused()?.hasAttribute('data-date')).toBe(true);
+    await userEvent.click(button('Today'));
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onChange.mock.calls[0]?.[0]).toMatchObject([{ field: 'created', op: 'notBetween' }]);
+  });
+
+  it('with an operator that takes no value adds the filter', async () => {
+    const { onChange } = await addDraft();
+    await press(draftOperator, 'mouse');
+    await userEvent.click(menuItem('is empty'));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([{ field: 'title', op: 'isEmpty' }]);
+    await expect.poll(announcement).toBe('Filter added: Title is empty');
+    await expect.poll(() => page.getByRole('group').elements().length).toBe(1);
+    await expectFocus(picker());
+  });
+
+  it.each(['{Escape}', '{Tab}'])(
+    'goes back to the value editor with %s, and the next Escape removes the filter',
+    async (key) => {
+      const { onChange } = await addDraft();
+      await press(draftOperator, 'mouse');
+      await expectFocus(menuItem('contains'));
+      await userEvent.keyboard(key);
+      await expect.element(menu()).not.toBeInTheDocument();
+      await expectFocus(textbox('Title contains'));
+      await userEvent.keyboard('{Escape}');
+      await expect.element(chip('Title contains')).not.toBeInTheDocument();
+      expect(onChange).not.toHaveBeenCalled();
+    },
+  );
+
+  it('goes back to the value editor on a second click, and a click outside removes the filter', async () => {
+    await addDraft();
+    await press(draftOperator, 'mouse');
+    await expect.element(menu()).toBeVisible();
+    await press(draftOperator, 'mouse');
+    await expectFocus(textbox('Title contains'));
+    await press(draftOperator, 'mouse');
+    await expect.element(menu()).toBeVisible();
+    await userEvent.click(button('Before'));
+    await expect.element(menu()).not.toBeInTheDocument();
+    await expect.element(chip('Title contains')).not.toBeInTheDocument();
+  });
+
+  it('keeps the filter when the typed value is not valid, and applies a valid one', async () => {
+    const { onChange } = await addDraft('Price');
+    await userEvent.keyboard('1,000');
+    await press(draftOperator, 'mouse');
+    await userEvent.click(menuItem('is at least'));
+    await expect.element(textbox('Price is at least')).not.toHaveAttribute('aria-invalid');
+    await userEvent.keyboard('5');
+    await press(draftOperator, 'mouse');
+    await expect.element(menu()).toBeVisible();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([{ field: 'price', op: 'gte', value: 5 }]);
+  });
+});
+
 describe('removing filters', () => {
   const three = [status('open'), title('bug'), { field: 'owner', op: 'is', value: '2' }] satisfies IssueFilter[];
 
@@ -705,7 +1042,7 @@ describe('number editor', () => {
   });
 
   it.each([
-    ['abc', 'Enter a number'],
+    ['abc', 'Enter a number, without thousands separators'],
     ['1.5', 'Enter a whole number'],
     ['-1', 'Enter 0 or more'],
   ])('keeps the editor open for %j: %s', async (text, message) => {
@@ -716,6 +1053,68 @@ describe('number editor', () => {
     await expect.element(textbox('Estimate is')).toHaveAttribute('aria-invalid', 'true');
     await expect.element(textbox('Estimate is')).toHaveAccessibleDescription(message);
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  describe('never reads a thousands separator as a decimal one', () => {
+    it.each([
+      ['1,000', 'en-US'],
+      ['-1,000', 'en-US'],
+      ['12,345,678', 'en-US'],
+      ['1 000', 'en-US'],
+      ['1,000.5', 'en-US'],
+      ['1,000', 'de-DE'],
+      ['1.000', 'de-DE'],
+      ['12.345.678', 'de-DE'],
+      ['1.000', 'es-ES'],
+    ])('%s in %s is an error', async (text, locale) => {
+      const { onChange } = await renderBar({ locale });
+      await userEvent.click(picker());
+      await userEvent.click(option('Price'));
+      await userEvent.keyboard(`${text}{Enter}`);
+      await expect
+        .element(textbox('Price is'))
+        .toHaveAccessibleDescription('Enter a number, without thousands separators');
+      await userEvent.click(button('Before'));
+      await expect.element(dialog()).not.toBeInTheDocument();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['1,5', 'en-US', 1.5],
+      ['0,125', 'en-US', 0.125],
+      ['1234,567', 'en-US', 1234.567],
+      ['1.125', 'en-US', 1.125],
+      ['1.000', 'en-US', 1],
+      ['1,5', 'de-DE', 1.5],
+      ['1.5', 'de-DE', 1.5],
+      ['0.125', 'de-DE', 0.125],
+      ['1000', 'de-DE', 1000],
+    ])('%s in %s is %d', async (text, locale, value) => {
+      const { onChange } = await renderBar({ locale });
+      await userEvent.click(picker());
+      await userEvent.click(option('Price'));
+      await userEvent.keyboard(`${text}{Enter}`);
+      expect(onChange).toHaveBeenLastCalledWith([{ field: 'price', op: 'eq', value }]);
+    });
+
+    it('a value with three decimals can be edited again in every locale', async () => {
+      const { onChange } = await renderBar({
+        locale: 'de-DE',
+        defaultValue: [{ field: 'price', op: 'eq', value: 1.125 }],
+      });
+      await userEvent.click(button('Price is 1,125'));
+      await userEvent.keyboard('{Enter}');
+      expect(onChange).toHaveBeenLastCalledWith([{ field: 'price', op: 'eq', value: 1.125 }]);
+    });
+
+    it('is an error in either input of a range', async () => {
+      const { onChange } = await renderBar({ defaultValue: [{ field: 'price', op: 'between', value: [1, 2] }] });
+      await userEvent.click(button('Price is between 1 – 2'));
+      await userEvent.fill(textbox('Price is between, to'), '2,000');
+      await userEvent.click(button('Apply'));
+      await expect.element(textbox('Price is between, to')).toHaveAttribute('aria-invalid', 'true');
+      expect(onChange).not.toHaveBeenCalled();
+    });
   });
 
   it('edits a range in two named inputs; focus returns to the operator', async () => {
@@ -835,6 +1234,68 @@ describe('date editor', () => {
     await expect.element(dialog()).toBeVisible();
   });
 
+  describe('with a validate that fails', () => {
+    const old = [
+      dateField({
+        key: 'created',
+        label: 'Created',
+        timeZone: 'UTC',
+        validate: ({ start }) => (start < '2026-03-10' ? 'Too far back' : null),
+      }),
+    ];
+    const day = (date: string) => dialog().element().querySelector(`[data-date="${date}"]`) as HTMLElement;
+    const open = async () => {
+      const onChange = vi.fn();
+      await render(<FilterBar fields={old} defaultValue={[created() as never]} onChange={onChange} locale="en-US" />);
+      await userEvent.click(marchValue());
+      await expect.element(dialog()).toBeVisible();
+      return onChange;
+    };
+
+    it('shows the message in the dialog, described by it and announced, and focus stays', async () => {
+      const onChange = await open();
+      await expect.element(dialog()).not.toHaveAttribute('aria-describedby');
+      await userEvent.click(day('2026-03-02'));
+      await userEvent.click(day('2026-03-05'));
+      await expect.element(dialog().getByRole('alert')).toHaveTextContent('Too far back');
+      await expect.element(dialog()).toHaveAccessibleDescription('Too far back');
+      await expectFocus({ element: () => day('2026-03-05') });
+      expect(onChange).not.toHaveBeenCalled();
+      await expectNoA11yViolations(toolbar().element());
+
+      await userEvent.click(day('2026-03-11'));
+      await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+      await userEvent.click(day('2026-03-12'));
+      expect(onChange).toHaveBeenCalledExactlyOnceWith([created({ start: '2026-03-11', end: '2026-03-12' })]);
+      await expect.element(dialog()).not.toBeInTheDocument();
+      await expect.poll(() => focused()?.getAttribute('data-dk-part')).toBe('filterbar-value');
+    });
+
+    it('announces the same message again for the next failed range, also with the keyboard', async () => {
+      await open();
+      await userEvent.keyboard('{Enter}{ArrowRight}{Enter}');
+      const first = dialog().getByRole('alert').element();
+      await userEvent.keyboard('{Enter}');
+      await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+      await userEvent.keyboard('{ArrowRight}{Enter}');
+      await expect.element(dialog().getByRole('alert')).toBeVisible();
+      expect(dialog().getByRole('alert').element()).not.toBe(first);
+    });
+
+    it('closes on Escape and opens again without the message', async () => {
+      const onChange = await open();
+      await userEvent.keyboard('{Enter}{Enter}');
+      await expect.element(page.getByRole('alert')).toBeVisible();
+      await userEvent.keyboard('{Escape}');
+      await expect.element(dialog()).not.toBeInTheDocument();
+      await expectFocus(marchValue());
+      await userEvent.click(marchValue());
+      await expect.element(dialog()).toBeVisible();
+      await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+  });
+
   it('stays in the toolbar: arrows move past it and Delete removes the chip', async () => {
     const { onChange } = await renderBar({ defaultValue: [created(), status('open')] });
     await userEvent.click(button('Before'));
@@ -849,6 +1310,53 @@ describe('date editor', () => {
 });
 
 const labels = (value: readonly string[]): IssueFilter => ({ field: 'labels', op: 'isAnyOf', value });
+
+describe('the options of an enum editor', () => {
+  const clickPadding = () => userEvent.click(dialog(), { position: { x: 3, y: 3 } });
+
+  it.each([
+    ['enum', status('open'), 'Status is Open', 2],
+    ['multi-enum', labels(['bug']), 'Labels is any of bug', 3],
+  ] as const)('stay visible while focus leaves the input of the %s editor', async (_, filter, name, count) => {
+    await renderBar({ defaultValue: [filter] });
+    await userEvent.click(button(name));
+    const options = () => dialog().getByRole('option').elements().length;
+    expect(options()).toBe(count);
+    const searchInput = dialog().getByRole('combobox');
+
+    await clickPadding();
+    await expect.poll(() => searchInput.element() === focused()).toBe(false);
+    expect(options()).toBe(count);
+    await expect.element(searchInput).toHaveAttribute('aria-expanded', 'true');
+
+    // Switching to another window blurs the input without a next target.
+    (searchInput.element() as HTMLElement).focus();
+    (searchInput.element() as HTMLElement).blur();
+    await expect.poll(() => focused()).toBe(document.body);
+    expect(options()).toBe(count);
+  });
+
+  it('stay visible, with the message, when validate rejects the picked one', async () => {
+    const strict = [
+      enumField({
+        key: 'status',
+        label: 'Status',
+        items: statuses,
+        itemToKey: (s) => s.id,
+        itemToString: (s) => s?.name ?? '',
+        validate: (key) => (key === 'closed' ? 'Not allowed' : null),
+      }),
+    ];
+    const onChange = vi.fn();
+    await render(<FilterBar fields={strict} onChange={onChange} />);
+    await userEvent.click(picker());
+    await userEvent.click(option('Status'));
+    await userEvent.click(option('Closed'));
+    await expect.element(dialog().getByRole('alert')).toHaveTextContent('Not allowed');
+    await userEvent.click(option('Open'));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([status('open')]);
+  });
+});
 
 describe('multi-enum editor', () => {
   it('toggles several options and applies them; focus returns to the picker', async () => {
