@@ -118,6 +118,14 @@ export function AssigneePicker() {
 
 `loadOptions` is debounced, aborted when a newer query starts and cached per query. For a short static list, pass `items` instead; it is filtered locally.
 
+The cache only knows the query. When `loadOptions` also depends on other state, such as a selected country, put that state in the component's `key`, or the options of the previous country are shown again:
+
+```tsx
+<Combobox key={country} loadOptions={(query, { signal }) => searchCities(country, query, signal)} /* … */>
+```
+
+A new `key` starts the component over, so a value you don't control yourself is cleared too. `MultiSelect` works the same way.
+
 ### Option groups
 
 `groupBy` puts options under headings, with `items` or `loadOptions`. Groups keep the order in which they first appear, and empty ones disappear while filtering:
@@ -231,7 +239,12 @@ The URL has one `filter` parameter per filter, as `field.op.value`: `?filter=sta
 - **Operators**: each type has built-in operators (`textOperators`, `numberOperators`, …). Pass `operators` on a field to pick, translate or add some, e.g. `{ key: 'isEmpty', label: 'is empty', arity: 'none' }`.
 - **Numbers**: the number editor takes a comma or a dot as the decimal separator, so `1,5` and `1.5` are the same, and no thousands separators. Text that could have one is an error, never a guess: `1,000`, `12,345,678` and `1 000` in every locale, and `1.000` in a locale that groups digits with a dot, such as German. Elsewhere `1.000` is 1. This makes `1,125` an error too, because it looks the same as a thousand; write it with one more zero, `1,1250`.
 - **Custom types**: any object of the `FilterField` shape, with an editor in `editors={{ myType: MyEditor }}`. The built-in editors are exported, so you can wrap or replace them.
-- **Texts**: visible texts (field and operator labels, "Clear", "Apply") come from the fields and the parts. Screen reader texts (the toolbar name, chip names, announcements) come from `labels`.
+- **Invalid filters**: filters from storage or an API can have a value of the wrong type. `validateFilter` returns an issue for it and never throws on one with the built-in fields, so check such filters before you pass them to the bar. `filtersToSearchParams` leaves them out.
+- **Texts**: field and operator labels come from the fields. "Select…", "Clear", "Add filter…" and "No matching fields" are the defaults of `FilterBar.Value`, `Clear` and `Add`, so you change them by rendering those parts with your own children. Screen reader texts (the toolbar name, chip names, announcements) come from `labels`. Month names, weekdays, dates and numbers follow `locale`.
+- **Not translatable yet**: these texts of the built-in editors are always in English. To change them, pass your own editor for that type in `editors`.
+  - "Apply" in the text, number and multi-enum editors, and "No options" in the enum editors
+  - the built-in error messages, such as "Enter a value" (messages from your own `validate` are shown as you write them)
+  - in the date editor, the presets ("Today", "Last 7 days", "Last 30 days", "This month", "Last month"), "Custom", and the names of the "Previous month" and "Next month" buttons
 
 #### Filter your rows
 
@@ -295,6 +308,7 @@ export function filterIssues(issues: Issue[], filters: readonly IssueFilter[]) {
 - **Matchers**: an operator or a field type of your own needs a matcher, by field key and operator key. It gets the cell and the value of the filter.
 - **Empty cells**: negative operators, such as `isNot` and `notContains`, keep rows whose cell is empty. In SQL, `<>` leaves out rows with `NULL`, so a query needs `OR … IS NULL` to give the same rows.
 - **Dates**: set `timeZone` on date fields. Without it, the days start and end in the time zone of the browser or the server that runs the filter, so the same link can give different rows.
+- **Wrong values**: a filter whose value has the wrong type, or is a date that doesn't exist, matches no rows, also with a negative operator. It is reported in development.
 
 #### TanStack Table
 
@@ -474,6 +488,18 @@ export function AssigneePicker({ users }: { users: User[] }) {
 `app/page.tsx` can then stay a server component that loads `users` and renders `<AssigneePicker users={users} />`. Import `react-datakit/styles.css` in `app/layout.tsx`.
 
 A `Sparkline` with only the default line needs no client file: `<Sparkline data={trend} label="Errors" locale="en-US" />` takes no functions and no dotted names, so a server component can render it directly.
+
+**Pass `locale` and `timeZone` when you render on the server.** Without them, the server formats dates and numbers with its own settings and the browser with the user's, so the texts differ and hydration fails:
+
+```tsx
+<DateRangePicker locale="en-US" timeZone="Europe/Belgrade" /* … */ />;
+
+// FilterBar takes the locale, and each date field its time zone.
+const fields = [dateField({ key: 'created', label: 'Created', timeZone: 'Europe/Belgrade' })];
+<FilterBar fields={fields} locale="en-US" /* … */ />;
+```
+
+The dates on a FilterBar chip are plain calendar days, the same in every time zone. The field's `timeZone` decides which day is today in its calendar, and which rows match.
 
 `react-datakit/filterbar/schema` is the one entry without `"use client"`: it has no React, so server code can call its functions, such as `filtersFromSearchParams`. The root entry `react-datakit` re-exports it, but as a client module, so server code imports the subpath.
 

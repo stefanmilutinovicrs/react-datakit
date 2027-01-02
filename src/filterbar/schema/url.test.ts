@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { dateField, enumField, multiEnumField, numberField, textField, type Filter } from './fields';
+import { fieldsOfEveryType, wrongFilters } from '../../test/wrongValues';
 import { textOperators } from './operators';
 import { filtersFromSearchParams, filtersToSearchParams } from './url';
 
@@ -115,6 +116,15 @@ describe('writing', () => {
     expect(error).toHaveBeenCalledOnce();
     error.mockRestore();
   });
+});
+
+it('leaves filters with a value of the wrong type out of the URL', () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const valid = { field: 'text', op: 'single', value: 'bug' };
+  const params = filtersToSearchParams([...wrongFilters, valid] as never[], fieldsOfEveryType);
+  expect(params.getAll('filter')).toEqual(['text.single.bug']);
+  expect(error).toHaveBeenCalledTimes(wrongFilters.length);
+  error.mockRestore();
 });
 
 describe('round trip', () => {

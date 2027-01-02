@@ -125,9 +125,9 @@ export interface UseFilterBarOptions<TFields extends readonly AnyFilterField[]> 
   onChange?: ((value: readonly Filter<NoInfer<TFields>>[]) => void) | undefined;
   /** Value editors by field `type`; fields of a type without one are shown read-only. */
   editors?: FilterEditors | undefined;
-  /** BCP 47 locale for values on the chips. Default: the runtime's locale. */
+  /** BCP 47 locale for the chips and the editors. Default: the runtime's locale; pass it when rendering on the server. */
   locale?: string | undefined;
-  /** Screen reader texts; English by default. */
+  /** Screen reader texts; English by default. The names of the calendar's month buttons aren't among them yet. */
   labels?: Partial<FilterBarLabels> | undefined;
 }
 

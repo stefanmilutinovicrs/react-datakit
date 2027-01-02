@@ -203,6 +203,9 @@ export function useMultiSelect<TItem>(options: UseMultiSelectOptions<TItem>): Us
 
   const { ids, inputRef, close, rootRef, statusMessage } = core;
 
+  // Once the result count takes the live region back, an old removal must not return when the count does.
+  if (announcement && announcement.during !== statusMessage) setAnnouncement(null);
+
   const announceRemoved = (item: TItem) => {
     setAnnouncement((prev) => ({
       text: labels.removed(itemToString(item)),
