@@ -3,6 +3,7 @@ import {
   daterangepickerParts,
   optionKeys,
   consumeEvent,
+  isComposing,
   trapTab,
   useControllableState,
   useId,
@@ -327,8 +328,12 @@ export function useDateRangePicker(options: UseDateRangePickerOptions = {}): Use
 
   const getPresetRange = (preset: DateRangePreset) => {
     const raw = preset.range({ today, ...presetContextHelpers });
-    const start = clamp(earlierOf(raw.start, raw.end), min, max);
-    const end = clamp(laterOf(raw.start, raw.end), min, max);
+    const first = earlierOf(raw.start, raw.end);
+    const last = laterOf(raw.start, raw.end);
+    // Clamping would turn a range outside the limits into the limit itself.
+    if ((min && compareDates(last, min) < 0) || (max && compareDates(first, max) > 0)) return null;
+    const start = clamp(first, min, max);
+    const end = clamp(last, min, max);
     if (compareDates(start, end) > 0) return null;
     if (maxDays !== undefined && daysBetween(start, end) + 1 > maxDays) return null;
     return { start, end };
@@ -387,7 +392,10 @@ export function useDateRangePicker(options: UseDateRangePickerOptions = {}): Use
   };
 
   const commit = (start: CalendarDate, end: CalendarDate) => {
-    setValue({ start: startOfDayInZone(start, timeZone), end: endOfDayInZone(end, timeZone) });
+    const range = { start: startOfDayInZone(start, timeZone), end: endOfDayInZone(end, timeZone) };
+    // A day the time zone skipped has no instants, so on its own it isn't a range.
+    if (range.end < range.start) return;
+    setValue(range);
     setPendingStart(null);
     setHoveredDate(null);
     if (closeOnSelect) closePicker();
@@ -527,6 +535,7 @@ export function useDateRangePicker(options: UseDateRangePickerOptions = {}): Use
   };
 
   const onPopoverKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (isComposing(event)) return;
     if (event.key === 'Escape') {
       consumeEvent(event);
       closePicker();

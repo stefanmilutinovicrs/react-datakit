@@ -142,29 +142,28 @@ export function toCalendarDate(instant: Date | number, timeZone: string): Calend
   return fromUtcMs(Math.floor(wallClockMs(ms, timeZone) / DAY_MS) * DAY_MS);
 }
 
-/** Local midnight, or the first instant after the gap on a day whose midnight is skipped by DST. */
+/**
+ * Local midnight, or the first instant after the gap when the time zone skipped midnight (DST) or the whole day
+ * (Samoa had no December 30, 2011).
+ */
 export function startOfDayInZone(date: CalendarDate, timeZone: string): Date {
   const midnight = toUtcMs(date);
-  // The offset at local midnight is either the offset just before or just after it,
-  // so two guesses cover every case. The earliest that falls on `date` wins.
+  // The offset at local midnight is either the offset just before or just after it. Local midnight is up to
+  // 14 hours away from midnight in UTC, so the probes are a day away.
   const candidates = new Set<number>();
-  for (const probe of [midnight - DAY_MS / 2, midnight, midnight + DAY_MS / 2]) {
+  for (const probe of [midnight - DAY_MS, midnight, midnight + DAY_MS]) {
     const offset = wallClockMs(probe, timeZone) - Math.floor(probe / 1000) * 1000;
     candidates.add(midnight - offset);
   }
-  let best = Number.POSITIVE_INFINITY;
-  for (const candidate of candidates) {
-    if (candidate < best && compareDates(toCalendarDate(candidate, timeZone), date) === 0) best = candidate;
-  }
+  const isReached = (ms: number) => compareDates(toCalendarDate(ms, timeZone), date) >= 0;
+  let best = Math.min(...[...candidates].filter(isReached));
   // When midnight is skipped, every candidate lands an hour or so after it; the instant
   // right after the previous day ends is the start of this one.
-  if (best !== Number.POSITIVE_INFINITY) {
-    while (compareDates(toCalendarDate(best - 60_000, timeZone), date) === 0) best -= 60_000;
-  }
+  if (Number.isFinite(best)) while (isReached(best - 60_000)) best -= 60_000;
   return new Date(best);
 }
 
-/** The last millisecond of a day in a time zone. */
+/** The last millisecond of a day in a time zone; just before its start when the zone skipped the day. */
 export function endOfDayInZone(date: CalendarDate, timeZone: string): Date {
   return new Date(startOfDayInZone(addDays(date, 1), timeZone).getTime() - 1);
 }

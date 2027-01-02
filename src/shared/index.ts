@@ -15,6 +15,7 @@ export { useMergedRefs } from './useMergedRefs';
 export { visuallyHidden } from './visuallyHidden';
 export { trapTab } from './trapTab';
 export { consumeEvent } from './consumeEvent';
+export { isComposing } from './isComposing';
 export { useOutsidePointerDown } from './useOutsidePointerDown';
 export { announcementText } from './announce';
 export { activeElementOf, getElementByIdFrom, isEventInside } from './dom';

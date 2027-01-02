@@ -398,6 +398,25 @@ describe('DateRangePicker', () => {
     });
   });
 
+  describe('a day the time zone skipped', () => {
+    const apia = { timeZone: 'Pacific/Apia', minDate: new Date('2011-12-01T12:00:00Z') };
+    const open = (onChange: (value: DateRange | null) => void) =>
+      openWith({ ...apia, maxDate: new Date('2011-12-31T00:00:00Z'), onChange });
+
+    it('is not committed on its own, and the end can still be picked', async () => {
+      const onChange = vi.fn<(value: DateRange | null) => void>();
+      await open(onChange);
+      await userEvent.click(day('Friday, December 30, 2011'));
+      await userEvent.click(day('Friday, December 30, 2011'));
+      expect(onChange).not.toHaveBeenCalled();
+      await userEvent.click(day('Thursday, December 29, 2011'));
+      expect(onChange).toHaveBeenCalledExactlyOnceWith({
+        start: new Date('2011-12-29T10:00:00.000Z'),
+        end: new Date('2011-12-30T09:59:59.999Z'),
+      });
+    });
+  });
+
   describe('constraints', () => {
     it('minDate and maxDate disable days outside them and keep focus inside', async () => {
       const onChange = vi.fn();
@@ -514,6 +533,34 @@ describe('DateRangePicker', () => {
       await openWith({ maxDays: 5 });
       await expect.element(page.getByRole('button', { name: 'Last 7 days' })).toBeDisabled();
       await expect.element(page.getByRole('button', { name: 'Today' })).toBeEnabled();
+    });
+
+    describe('and the allowed range', () => {
+      // Fixed days, so the limits don't depend on when the test runs.
+      const week = { label: 'Week', range: () => ({ start: d(2026, 3, 9), end: d(2026, 3, 15) }) };
+      const limit = (date: CalendarDate) => startOfDayInZone(date, tz);
+      const button = () => page.getByRole('button', { name: 'Week' });
+
+      it.each([
+        ['ends before minDate', { minDate: limit(d(2026, 3, 16)) }],
+        ['starts after maxDate', { maxDate: limit(d(2026, 3, 8)) }],
+      ])('disables a preset that %s', async (_, limits) => {
+        await openWith({ presets: [week], ...limits });
+        await expect.element(button()).toBeDisabled();
+        await expect.element(button()).toHaveAttribute('data-disabled');
+      });
+
+      it.each([
+        ['minDate', { minDate: limit(d(2026, 3, 12)) }, range(d(2026, 3, 12), d(2026, 3, 15))],
+        ['maxDate', { maxDate: limit(d(2026, 3, 12)) }, range(d(2026, 3, 9), d(2026, 3, 12))],
+        ['the last day', { minDate: limit(d(2026, 3, 15)) }, range(d(2026, 3, 15), d(2026, 3, 15))],
+        ['the first day', { maxDate: limit(d(2026, 3, 9)) }, range(d(2026, 3, 9), d(2026, 3, 9))],
+      ])('cuts a preset that overlaps it at %s', async (_, limits, expected) => {
+        const onChange = vi.fn();
+        await openWith({ presets: [week], onChange, ...limits });
+        await userEvent.click(button());
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(expected);
+      });
     });
 
     it('keeps Custom last with custom children', async () => {

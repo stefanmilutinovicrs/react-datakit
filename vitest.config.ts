@@ -21,7 +21,7 @@ export default defineConfig({
   test: {
     projects: [
       {
-        // The filter schema, the row filter and the text helpers run in server code, so their tests also run without a DOM.
+        // The filter schema, the row filter, the date math and the text helpers run in server code, so their tests also run without a DOM.
         test: {
           name: 'node',
           include: [
@@ -30,6 +30,7 @@ export default defineConfig({
             'src/bridges/bridges.test.ts',
             'src/filterbar/match/**/*.test.ts',
             'src/filterbar/schema/**/*.test.ts',
+            'src/shared/date.test.ts',
             'src/shared/plainSpaces.test.ts',
             'src/sparkline/geometry.test.ts',
           ],

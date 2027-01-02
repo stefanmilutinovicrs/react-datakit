@@ -156,6 +156,14 @@ describe('toDateRange', () => {
     expect(end.toISOString()).toBe('2026-03-29T21:59:59.999Z');
   });
 
+  it('is an empty range, not an invalid one, for a day the time zone skipped', () => {
+    const { start, end } = toDateRange({ start: '2011-12-30', end: '2011-12-30' }, 'Pacific/Apia');
+    expect([start, end].map((date) => date.toISOString())).toEqual([
+      '2011-12-30T10:00:00.000Z',
+      '2011-12-30T09:59:59.999Z',
+    ]);
+  });
+
   it('throws for an invalid value', () => {
     expect(() => toDateRange({ start: '2026-02-30', end: '2026-03-01' }, 'UTC')).toThrow(RangeError);
   });

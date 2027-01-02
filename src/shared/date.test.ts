@@ -111,4 +111,64 @@ describe('time zones', () => {
       }
     },
   );
+
+  it('starts a skipped day at the first instant after the gap, so the day is empty', () => {
+    // Samoa crossed the date line: after December 29, 2011 came December 31.
+    const start = startOfDayInZone(d(2011, 12, 30), 'Pacific/Apia');
+    expect(start.toISOString()).toBe('2011-12-30T10:00:00.000Z');
+    expect(startOfDayInZone(d(2011, 12, 31), 'Pacific/Apia')).toEqual(start);
+    expect(endOfDayInZone(d(2011, 12, 29), 'Pacific/Apia').getTime()).toBe(start.getTime() - 1);
+    expect(endOfDayInZone(d(2011, 12, 30), 'Pacific/Apia').getTime()).toBe(start.getTime() - 1);
+  });
+
+  it('finds the start of a day without midnight far from UTC', () => {
+    // Clocks went from 00:00 to 01:00 or 02:00, and the instant is half a day before midnight in UTC.
+    expect(toCalendarDate(startOfDayInZone(d(1983, 4, 1), 'Asia/Anadyr'), 'Asia/Anadyr')).toEqual(d(1983, 4, 1));
+    expect(toCalendarDate(startOfDayInZone(d(1981, 4, 1), 'Asia/Kamchatka'), 'Asia/Kamchatka')).toEqual(d(1981, 4, 1));
+  });
+
+  // A regular day is covered above, so only the days around each change of the offset are checked.
+  // Too slow for a browser page, and the time zone data is the runtime's.
+  it.skipIf(typeof window !== 'undefined')(
+    'start and end of the days around every offset change from 1970 to 2040 are exact in all time zones',
+    { timeout: 120_000 },
+    () => {
+      const DAY = 86_400_000;
+      const wrong: string[] = [];
+      let checked = 0;
+      for (const timeZone of Intl.supportedValuesOf('timeZone')) {
+        const format = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' });
+        const offsetAt = (ms: number) => format.format(ms).split('GMT')[1];
+        const check = (ms: number) => {
+          const utc = new Date(ms);
+          const day = d(utc.getUTCFullYear(), utc.getUTCMonth() + 1, utc.getUTCDate());
+          const start = startOfDayInZone(day, timeZone).getTime();
+          const end = endOfDayInZone(day, timeZone).getTime();
+          const exact =
+            compareDates(toCalendarDate(start, timeZone), day) >= 0 &&
+            compareDates(toCalendarDate(start - 1, timeZone), day) < 0 &&
+            compareDates(toCalendarDate(end, timeZone), day) <= 0 &&
+            compareDates(toCalendarDate(end + 1, timeZone), day) > 0;
+          checked++;
+          if (!exact) wrong.push(`${timeZone} ${utc.toISOString().slice(0, 10)}`);
+        };
+        let previous = offsetAt(Date.UTC(1970, 0, 1));
+        for (let ms = Date.UTC(1970, 0, 8); ms < Date.UTC(2041, 0, 8); ms += 7 * DAY) {
+          const offset = offsetAt(ms);
+          if (offset === previous) continue;
+          let before = ms - 7 * DAY;
+          let after = ms;
+          while (after - before > DAY) {
+            const middle = before + Math.floor((after - before) / DAY / 2) * DAY;
+            if (offsetAt(middle) === previous) before = middle;
+            else after = middle;
+          }
+          for (const day of [before - DAY, before, after, after + DAY]) check(day);
+          previous = offset;
+        }
+      }
+      expect(wrong).toEqual([]);
+      expect(checked).toBeGreaterThan(10_000);
+    },
+  );
 });

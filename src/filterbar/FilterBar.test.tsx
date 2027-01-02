@@ -827,6 +827,14 @@ describe('date editor', () => {
     ]);
   });
 
+  it('shows a URL filter on a day the time zone skipped', async () => {
+    const apia = [dateField({ key: 'created', label: 'Created', timeZone: 'Pacific/Apia' })];
+    const { filters } = filtersFromSearchParams('filter=created.between.2011-12-30..2011-12-30', apia);
+    await render(<FilterBar fields={apia} defaultValue={filters} locale="en-US" />);
+    await userEvent.click(button('Created is between Dec 30, 2011'));
+    await expect.element(dialog()).toBeVisible();
+  });
+
   it('stays in the toolbar: arrows move past it and Delete removes the chip', async () => {
     const { onChange } = await renderBar({ defaultValue: [created(), status('open')] });
     await userEvent.click(button('Before'));

@@ -1,6 +1,6 @@
 import { createElement, forwardRef, useRef, useState, type ReactNode } from 'react';
 import { Control } from '../combobox/Control';
-import { mergeProps, Part, useIsomorphicLayoutEffect, useMergedRefs, type PartProps } from '../shared';
+import { isComposing, mergeProps, Part, useIsomorphicLayoutEffect, useMergedRefs, type PartProps } from '../shared';
 import { Input } from '../shared/combobox/Field';
 import { List, Option, Popup } from '../shared/combobox/Popup';
 import { RootPart } from '../shared/combobox/Root';
@@ -98,7 +98,7 @@ export function TextEditor(props: FilterEditorProps<string>) {
           props.onChange(event.currentTarget.value);
         }}
         onKeyDown={(event) => {
-          if (event.key !== 'Enter') return;
+          if (event.key !== 'Enter' || isComposing(event)) return;
           event.preventDefault();
           props.onCommit(value);
         }}
@@ -144,7 +144,7 @@ export function NumberEditor(props: FilterEditorProps<number | readonly [number,
         props.onChange(parsed.every(Number.isFinite) ? value : undefined);
       }}
       onKeyDown={(event) => {
-        if (event.key !== 'Enter') return;
+        if (event.key !== 'Enter' || isComposing(event)) return;
         event.preventDefault();
         commit();
       }}
